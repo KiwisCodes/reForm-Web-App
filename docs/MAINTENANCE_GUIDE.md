@@ -175,7 +175,7 @@ This boots the backend in `mock` profile on port `18080`, generates `docs/archit
 
 ### CI/CD Maintenance (GitHub, Projects & Rulesets)
 - **CI Workflow (`.github/workflows/ci.yml`):** Automatically runs on `push` to `main`, `pull_request` targeting `main`, and manual `workflow_dispatch`:
-  - **Branch Name Gate (`Branch Name Convention`):** Runs on `pull_request` to enforce `<prefix>/TASK-XXXXXX-<short-kebab-name>`.
+  - **Branch Name Gate (`Branch Name Convention`):** Runs on `pull_request` to enforce `(TASK|US|RM|SPRINT)-XXXXXX-<short-kebab-name>` (with optional `<prefix>/`) or `release/x.y.z[-stage.N]`.
   - **Backend (`Backend (Spring Boot + Modulith + Liquibase)`):** Postgres 15 & Redis 7 service containers + `./mvnw test` (`ModuleArchitectureTests`, `BackendApplicationTests`, Liquibase + `ddl-auto: validate`, and JaCoCo coverage report/check) + uploads `backend-jacoco-coverage`.
   - **Frontend (`Frontend (Angular 21 Typecheck, Lint, Test, Build)`):** Node 22 + `npm ci`, `typecheck`, `lint`, `format:check`, `test:coverage` (Vitest V8), `build` + uploads `frontend-vitest-coverage`.
 - **`main` Branch Ruleset (`Protect main branch` — Active / Production-Enforced):** Configured in **Settings -> Rules -> Rulesets** to:

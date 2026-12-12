@@ -4,7 +4,7 @@ set -euo pipefail
 # Enforces docs/PROGRAMMING_GUIDELINES.md branch naming before git push leaves your machine.
 # Enable once per clone: git config core.hooksPath .githooks
 
-PATTERN='^(feature|bugfix|hotfix|refactor|docs|chore|test)/TASK-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*$'
+PATTERN='^(((feature|bugfix|hotfix|refactor|docs|chore|test)/)?(TASK|US|RM|SPRINT)-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*|release/[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9]+(\.[0-9]+)*)?)$'
 ZERO_SHA='0000000000000000000000000000000000000000'
 
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -28,14 +28,22 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   if [[ ! "$branch" =~ $PATTERN ]]; then
     echo "ERROR: Branch name '$branch' does not follow the required convention." >&2
     echo "" >&2
-    echo "Expected: <prefix>/TASK-XXXXXX-<short-kebab-name>" >&2
-    echo "Allowed prefixes: feature | bugfix | hotfix | refactor | docs | chore | test" >&2
+    echo "Expected one of:" >&2
+    echo "  - TASK-XXXXXX-<short-kebab-name>         (or <prefix>/TASK-XXXXXX-<short-kebab-name>)" >&2
+    echo "  - US-XXXXXX-<short-kebab-name>           (or docs/US-XXXXXX-... when editing User Stories)" >&2
+    echo "  - RM-XXXXXX-<short-kebab-name>           (or docs/RM-XXXXXX-... when editing Roadmap Items)" >&2
+    echo "  - SPRINT-XXXXXX-<short-kebab-name>       (or docs/SPRINT-XXXXXX-... when editing Sprints)" >&2
+    echo "  - release/<x.y.z[-stage.N]>              (e.g., release/0.1.0-alpha.1, release/1.0.0)" >&2
+    echo "" >&2
+    echo "Optional prefixes: feature | bugfix | hotfix | refactor | docs | chore | test" >&2
     echo "Examples:" >&2
-    echo "  feature/TASK-000005-voice-timeout" >&2
-    echo "  bugfix/TASK-000006-fix-draft-validation" >&2
+    echo "  TASK-000010-add-pr-template" >&2
+    echo "  RM-000001-baseline-architecture-docs" >&2
+    echo "  US-000004-user-ownership" >&2
+    echo "  release/0.1.0-alpha.1" >&2
     echo "" >&2
     echo "Rename your current branch with:" >&2
-    echo "  git branch -m <prefix>/TASK-XXXXXX-<short-kebab-name>" >&2
+    echo "  git branch -m TASK-XXXXXX-<short-kebab-name>" >&2
     exit 1
   fi
 done

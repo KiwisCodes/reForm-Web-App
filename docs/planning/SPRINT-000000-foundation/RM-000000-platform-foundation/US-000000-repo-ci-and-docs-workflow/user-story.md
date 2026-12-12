@@ -20,6 +20,7 @@
   - [TASK-000007: Fix GitHub Project Hierarchy & Document Planning + GitHub Project Workflows](./tasks/TASK-000007-fix-github-project-hierarchy-and-docs.md)
   - [TASK-000008: Streamline Planning Hierarchy to 4 Levels (Drop Feature Layer)](./tasks/TASK-000008-streamline-planning-to-4-levels.md)
   - [TASK-000009: Enable Production CI, Code Coverage Gates, Branch Ruleset & Merged Branch Cleanup](./tasks/TASK-000009-production-ruleset-ci-and-coverage.md)
+  - [TASK-000010: Add Pull Request Template with Pre-Review Local Verification Checklist](./tasks/TASK-000010-add-pr-template.md)
 - **API Contract:** [OpenAPI](../../../../architecture/openapi.json)
 
 ---

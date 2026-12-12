@@ -120,7 +120,7 @@ Markdown files under `docs/planning/` are the **versioned specification**; GitHu
    - Set **Status** (`Todo`, `In Progress`, or `Done`) and **Sprint** (e.g., `SPRINT-000001`) right in the sidebar, or directly inside Project #1's **Table (`View 1`)** / **Board (`View 4`)**.
 4. **Track Day-to-Day Updates & PR Merge:**
    - When starting work on a `TASK`, change **Status** to **`In Progress`** (on Board drag to `In Progress`, or in Table dropdown).
-   - Open your Pull Request from `<prefix>/TASK-XXXXXX-<slug>` with `Closes #<task-issue-number>` in the PR description (do **not** add the PR itself to **Projects**).
+   - Open your Pull Request from `TASK-XXXXXX-<slug>` (or `RM-XXXXXX-<slug>` / `US-XXXXXX-<slug>` for planning-only edits, with optional `<prefix>/`) and put `Closes #<issue-number>` in the PR description (do **not** add the PR itself to **Projects**).
    - When the PR merges, GitHub automatically closes the Task Issue, and Project automation moves its card to **`Done`**. For parent `US`, `RM`, and `SPRINT` Issues, close them once all child sub-issues and exit criteria are `Done`.
 
 ---
