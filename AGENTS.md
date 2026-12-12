@@ -105,8 +105,6 @@ cd frontend && npm run typecheck              # Strict tsc --noEmit
 cd frontend && npm run build                  # Production build check
 ```
 
-> **Known pre-existing test note:** `SessionContextServiceToolDeclarationTest.testEndSessionToolDeclaration` has a pre-existing mismatch (it checks `"name"` on top-level entries while `SessionContextService.buildToolDeclarations` returns Gemini's `{"functionDeclarations": [...]}` wrapper). Do not mask or skip it; mention it accurately if running the full `./mvnw test` suite, unless explicitly asked to fix it.
-
 ---
 
 ## 4. Non-Negotiable Architectural Invariants
