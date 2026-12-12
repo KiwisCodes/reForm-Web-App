@@ -1,19 +1,19 @@
 # [TASK-000000] <Task Title>
 
-> **Registry:** Claim the next `TASK-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../INDEX.md) (isolated counter starting at `000000`).
+> **Registry:** Claim the next `TASK-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../../../INDEX.md) (isolated counter starting at `000000`).
 > **Status:** `Todo` | `In Progress` | `In Review` | `Done`
-> **Parent User Story:** [US-000000: <Story Title>](./user-story.md)
+> **Parent User Story:** [US-000000: <Story Title>](../user-story.md)
 > **Owner:** <Developer>
 > **Estimate:** <e.g., 0.5d / 2 pts>
 
 ---
 
 ## 1. Links & Traceability
-- **Parent User Story:** [US-XXX](./user-story.md)
-- **Related Docs:** [Data Model](../../../../data-models/<slug>.md) | [Interface](../../../../architecture/<slug>.md)
+- **Parent User Story:** [US-XXX](../user-story.md)
+- **Related Docs:** [Data Model](../../../../../../data-models/<slug>.md) | [Interface](../../../../../../architecture/<slug>.md)
 - **Diagrams (`/diagram-design`):**
-  - Interactive HTML (Block Decomposition Tree): [Task Decomposition](../../../../diagrams/task-xxx-decomposition.html)
-  <!-- Optional if exported as image: ![Task Decomposition](../../../../diagrams/task-xxx-decomposition.png) -->
+  - Interactive HTML (Block Decomposition Tree): [Task Decomposition](../../../../../../diagrams/task-xxx-decomposition.html)
+  <!-- Optional if exported as image: ![Task Decomposition](../../../../../../diagrams/task-xxx-decomposition.png) -->
 - **Implementation PR:** `<PR link>`
 
 ---
@@ -44,7 +44,7 @@ Break complex tasks into discrete, verifiable blocks (maps directly to `/diagram
 ## 3. Verification & Definition of Done
 - [ ] Unit tests added/updated (`./mvnw test` or `cd frontend && npm test`)
 - [ ] `ModuleArchitectureTests` passes (no cross-module entity/repository leaks)
-- [ ] Liquibase migration added under `backend/src/main/resources/db/changelog/changes/` if DB schema changed (`ddl-auto: validate` passes)
+- [ ] Liquibase migration (with `--rollback` SQL) added under `backend/src/main/resources/db/changelog/changes/` if DB schema changed (`ddl-auto: validate` passes)
 - [ ] Works under `SPRING_PROFILES_ACTIVE=mock` (no API keys required)
 - [ ] OpenAPI spec regenerated if REST endpoints changed (`./mvnw verify`)
 - [ ] Docs/diagrams updated if behavior or schema changed

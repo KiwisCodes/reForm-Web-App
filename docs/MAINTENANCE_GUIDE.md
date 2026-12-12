@@ -77,20 +77,20 @@ Hibernate uses `ddl-auto: validate` and Bucket4j connects to Redis on startup—
   ```bash
   cp .env.example .env
   ```
-- **Option A — Local Dev WITHOUT API Keys (Recommended for most dev work):**
-  - Run with Spring profile **`mock`** (`SPRING_PROFILES_ACTIVE=mock`), which loads `application-mock.yml` and swaps in `MockGeminiFlashRestService`, `MockGeminiLiveVoiceAdapter`, and `MockCascadedVoiceAdapter`:
+- **Option A — Default Local Dev (No API Keys Required):**
+  - Since the `ai` runtime module was removed to be planned from docs first, the backend boots cleanly with zero external API keys under either the default profile or `mock` (`application-mock.yml`):
     ```bash
     cd backend
+    ./mvnw spring-boot:run
+    # Or explicitly with mock profile:
     SPRING_PROFILES_ACTIVE=mock ./mvnw spring-boot:run
     ```
-  - In **IntelliJ Run Configuration**, set **Active profiles** to `mock`.
-- **Option B — Local Dev WITH Live AI / Voice APIs:**
-  - Export real keys (or load them from `.env`) before clicking Run:
+  - In **IntelliJ Run Configuration**, optionally set **Active profiles** to `mock` (and keep `JWT_SECRET_KEY` / DB vars defaulted or set via `.env`).
+- **Option B — Custom Local Secrets (`.env` / Exported Vars):**
+  - Export `JWT_SECRET_KEY` or custom DB/CORS overrides from `.env` before clicking Run or Debug:
     ```bash
-    export GEMINI_API_KEY="your-google-gemini-key"
-    export DEEPGRAM_API_KEY="your-deepgram-key"    # Required for Mode 3 STT
-    export CARTESIA_API_KEY="your-cartesia-key"    # Required for Mode 3 TTS
     export JWT_SECRET_KEY="your-base64url-256bit-secret"
+    export CORS_ALLOWED_ORIGINS="http://localhost:4200"
     ```
 
 ### Step 4: Install Frontend Dependencies & Use the Dev Proxy
@@ -106,14 +106,15 @@ npm start
 ### Step 5: Verify Baseline Health Before Coding
 Confirm the workspace builds and passes boundary checks **before** you change a single line:
 ```bash
-# Backend architecture & mock context smoke check
+# Backend architecture & Liquibase context smoke check
 cd backend
-./mvnw test -Dtest=ModuleArchitectureTests,MockProfileContextTests
+./mvnw test -Dtest=ModuleArchitectureTests,BackendApplicationTests
 
 # Frontend typecheck, lint & unit tests
 cd ../frontend
 npm run typecheck && npm run lint && npm test
 ```
+*(When the backend is running locally, verify Swagger UI opens in your browser at `http://localhost:8080/swagger-ui.html`. For IntelliJ debugging checkpoints and log-level guidelines, see [`PROGRAMMING_GUIDELINES.md` §3 & §6](./PROGRAMMING_GUIDELINES.md).)*
 
 ### Step 6: Set Up DBeaver & Bruno (Inspect DB & Test APIs)
 Before developing features or debugging endpoints, have **DBeaver** and **Bruno** ready so you can see database state and test APIs directly:
@@ -151,13 +152,18 @@ What to check in DBeaver:
 
 ### Database Schema Maintenance (Liquibase)
 1. **Never edit an already-committed/applied SQL migration file** (Liquibase tracks MD5 checksums in `databasechangelog` and will refuse to boot).
-2. Always add a new sequentially numbered file under `backend/src/main/resources/db/changelog/changes/` (e.g., `002-add-credit-ledger.sql`) starting with:
+2. Always add a new sequentially numbered file under `backend/src/main/resources/db/changelog/changes/` (e.g., `002-add-credit-ledger.sql`) with **both** the forward SQL ("up") and explicit `--rollback` SQL ("down"):
    ```sql
    --liquibase formatted sql
+
    --changeset <your-name>:<002-short-id>
+   ALTER TABLE workspaces ADD COLUMN credits INT NOT NULL DEFAULT 0;
+   --rollback ALTER TABLE workspaces DROP COLUMN credits;
    ```
-3. Include it in `backend/src/main/resources/db/changelog/db.changelog-master.yaml`.
-4. Verify locally against a fresh container (`reset && up` + `./mvnw test -Dtest=BackendApplicationTests`).
+   - Use `--rollback empty` only if a data backfill cannot be automatically reversed.
+   - **Production rule (Expand-and-Contract):** Dropping columns/tables in production destroys live data. For breaking production changes, prefer a forward-fix migration (`003-fix-...sql`) or **Expand -> Migrate -> Contract** across separate releases.
+3. Include the file in `backend/src/main/resources/db/changelog/db.changelog-master.yaml`.
+4. Verify locally against a fresh container (`./scripts/start_dev_containers.sh reset && ./scripts/start_dev_containers.sh up` + `cd backend && ./mvnw test -Dtest=BackendApplicationTests`).
 
 ### Regenerating OpenAPI (`docs/architecture/openapi.json`)
 Whenever you add or modify any `@RestController` or request/response DTO:
@@ -170,14 +176,31 @@ This boots the backend in `mock` profile on port `18080`, generates `docs/archit
 ### CI/CD Maintenance (GitHub, Projects & Rulesets)
 - **CI Workflow (`.github/workflows/ci.yml`):** Currently runs on manual `workflow_dispatch` (with `push` / `pull_request` triggers ready to uncomment when enabling automatic PR CI):
   - **Branch Name Gate (`Branch Name Convention`):** Runs on `pull_request` to enforce `<prefix>/TASK-XXXXXX-<short-kebab-name>`.
-  - **Backend (`Backend (Spring Boot + Modulith + Liquibase)`):** Postgres 15 & Redis 7 service containers + `./mvnw test` (`ModuleArchitectureTests`, `MockProfileContextTests`, Liquibase + `ddl-auto: validate`) under `mock` profile (zero secrets needed).
+  - **Backend (`Backend (Spring Boot + Modulith + Liquibase)`):** Postgres 15 & Redis 7 service containers + `./mvnw test` (`ModuleArchitectureTests`, `BackendApplicationTests`, Liquibase + `ddl-auto: validate`).
   - **Frontend (`Frontend (Angular 21 Typecheck, Lint, Test, Build)`):** Node 22 + `npm ci`, `typecheck`, `lint`, `test`, and `build`.
 - **`main` Branch Ruleset (`Protect main branch`):** Saved in **Settings -> Rules -> Rulesets** (can be toggled between **Disabled** and **Active**) to block deletions/force-pushes, require a Pull Request, require the branch to be up-to-date with `main`, and require the CI checks above to pass.
 - **GitHub Project Maintenance (`reForm Delivery Plan`):** Team Leads configure built-in board automations (**Project `...` -> Workflows**) so closed Issues and merged PRs move automatically to **Done**, and verify new team members have repository + project write access.
 - **Workflow / Check Renames:** If you ever rename a job in `.github/workflows/ci.yml`, Team Leads must also update the required check name inside **Settings -> Rules -> Rulesets -> Protect main branch** (otherwise PRs will wait forever on the old check name).
 
+### Cutting a Release (Tagging & Version Bumps)
+Do **not** bump version numbers on everyday `TASK-XXXXXX` PRs. Only bump versions when cutting a release milestone (`0.0.2`, `0.1.0-alpha.1`, `0.2.0-beta.1`, `1.0.0-rc.1`, `1.0.0`; see [`PROGRAMMING_GUIDELINES.md` §10](./PROGRAMMING_GUIDELINES.md#10-versioning--release-strategy-semver--release-stages)):
+1. **Verify release readiness on clean `main`:**
+   - Backend tests pass (`./scripts/start_dev_containers.sh up && cd backend && ./mvnw test`), including `ModuleArchitectureTests` and `BackendApplicationTests`.
+   - Frontend checks pass (`cd frontend && npm run typecheck && npm run lint && npm test && npm run build`).
+   - Liquibase SQL migrations include `--rollback` statements, and OpenAPI is up to date (`cd backend && ./mvnw verify -DskipTests`).
+2. **Sync versions in both manifests:**
+   - Update `<version>` in `backend/pom.xml` (e.g., `0.1.0-alpha.1`) and `"version"` in `frontend/package.json` (`0.1.0-alpha.1`).
+3. **Commit, tag, and publish on GitHub:**
+   ```bash
+   git commit -m "chore(release): v0.1.0-alpha.1"
+   git tag -a v0.1.0-alpha.1 -m "Release v0.1.0-alpha.1"
+   git push origin main --follow-tags
+   gh release create v0.1.0-alpha.1 --prerelease --generate-notes
+   ```
+   *(Drop `--prerelease` for `v1.0.0` GA and subsequent stable `1.x.y` releases.)*
+
 ### Managing Dependencies
-- **Backend (`backend/pom.xml`)**: Keep Spring Boot `4.1.0` and Spring Modulith `2.1.3` aligned. After dependency bumps, run `./mvnw clean test -Dtest=ModuleArchitectureTests,MockProfileContextTests`.
+- **Backend (`backend/pom.xml`)**: Keep Spring Boot `4.1.0` and Spring Modulith `2.1.3` aligned. After dependency bumps, run `./mvnw clean test -Dtest=ModuleArchitectureTests,BackendApplicationTests`.
 - **Frontend (`frontend/package.json`)**: Commit `package-lock.json` whenever dependencies change, and run `npm run build` + `npm test`.
 
 ### Logs & Cleanups

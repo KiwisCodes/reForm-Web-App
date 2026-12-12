@@ -17,14 +17,15 @@ docs/
 ├── MAINTENANCE_GUIDE.md                       # Pre-flight setup checklist & troubleshooting
 ├── PROGRAMMING_GUIDELINES.md                  # Developer handbook (clean code, branching, testing)
 ├── planning/
-│   ├── README.md                              # Roadmap -> Feature -> User Story -> Task guide
-│   ├── INDEX.md                               # Isolated 6-digit counters (RM, FEAT, US, TASK from 000000)
+│   ├── README.md                              # Sprint -> RM -> Feature -> User Story -> Task guide
+│   ├── INDEX.md                               # Isolated 6-digit counters (SPRINT, RM, FEAT, US, TASK from 000000)
 │   ├── _templates/
+│   │   ├── sprint.template.md
 │   │   ├── roadmap-item.template.md
 │   │   ├── feature.template.md
 │   │   ├── user-story.template.md
 │   │   └── task-breakdown.template.md
-│   └── RM-000000-<slug>/                      # Nested Roadmap -> Feature -> Story -> Task folders
+│   └── SPRINT-000000-<slug>/                  # Nested Sprint -> RM -> Feature -> Story -> tasks/ folders
 ├── analysis/
 │   └── TEMPLATE.md                            # Detail Analysis template
 ├── architecture/
@@ -37,8 +38,10 @@ docs/
 │   └── TEMPLATE-PHYSICAL.md                   # Physical Data Model (PDM) template
 ├── diagrams/
 │   └── README.md                              # /diagram-design HTML & image export conventions
-└── knowledge/                                 # Engineering guides & weekly notes (pth/, tdt/)
+└── knowledge/                                 # Personal dev study notes per developer (e.g., pth/, tdt/ — NOT official specs)
 ```
+
+> **Note on `docs/knowledge/`:** Folders inside `docs/knowledge/` (like `pth/`, `tdt/`) are **personal developer notes and study journals** for each team member's own learning. Official specs, designs, ADRs, and data models must always live in `planning/`, `analysis/`, `architecture/`, `data-models/`, and `diagrams/`.
 
 ---
 
@@ -47,17 +50,19 @@ docs/
 Every change flows from broadest business intent down to code and verification:
 
 ```text
-Roadmap Item (RM-XXX)
-  └── Feature (FEAT-XXX)
-        ├── Detail Analysis (docs/analysis/<slug>.md)
-        ├── Architecture / ADR / External Interface (docs/architecture/...)
-        ├── Logical & Physical Data Models (docs/data-models/...)
-        └── User Story (US-XXX)
-              └── Task Breakdown Blocks (TASK-XXX) -> Code & PRs
+Sprint (SPRINT-XXX)
+  └── Roadmap Item (RM-XXX)
+        └── Feature (FEAT-XXX)
+              ├── Detail Analysis (docs/analysis/<slug>.md)   [optional]
+              ├── Architecture / ADR / External Interface (docs/architecture/...)
+              ├── Logical & Physical Data Models (docs/data-models/...)
+              └── User Story (US-XXX)
+                    └── tasks/TASK-XXX -> Code & PRs
 ```
 
 - **Upward & Downward Links:** Every doc includes a **Links & Traceability** section at the top pointing to its parent, children, and sibling engineering docs.
-- **ID Counters:** Always claim and increment the next isolated 6-digit ID (`RM-000000`, `FEAT-000000`, `US-000000`, `TASK-000000`) in [`docs/planning/INDEX.md`](./planning/INDEX.md).
+- **Target Release:** `sprint.md` and `roadmap-item.md` specify their `Target Release` (`0.1.0-alpha.1`, `0.2.0-beta.1`, `1.0.0`, etc. — see [`PROGRAMMING_GUIDELINES.md` §10](./PROGRAMMING_GUIDELINES.md#10-versioning--release-strategy-semver--release-stages)).
+- **ID Counters:** Always claim and increment the next isolated 6-digit ID (`SPRINT-000000`, `RM-000000`, `FEAT-000000`, `US-000000`, `TASK-000000`) in [`docs/planning/INDEX.md`](./planning/INDEX.md).
 - **OpenAPI Spec:** Never edit `docs/architecture/openapi.json` by hand — regenerate it with `cd backend && ./mvnw verify` (`springdoc-openapi-maven-plugin`).
 - **Database Migrations:** Schema changes go through Liquibase (`backend/src/main/resources/db/changelog/`) with Hibernate `ddl-auto: validate` — document table/column changes in `docs/data-models/`.
 
@@ -72,6 +77,7 @@ Everyone working on this repo must install and use the **`diagram-design`** skil
 ### Which Diagram to Draw per Document Type
 | Document Type | `/diagram-design` Visual Types |
 | :--- | :--- |
+| **Sprint** (`planning/`) | `timeline`, `gantt` |
 | **Roadmap Item** (`planning/`) | `timeline`, `gantt`, `quadrant` |
 | **Feature** (`planning/`) | `story-map`, `user-journey`, `service-blueprint` |
 | **User Story** (`planning/`) | `flowchart`, `sequence` |

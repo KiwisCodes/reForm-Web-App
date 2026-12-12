@@ -1,6 +1,6 @@
 # [FEAT-000000] <Feature Title>
 
-> **Registry:** Claim the next `FEAT-XXXXXX` ID from [`docs/planning/INDEX.md`](../../INDEX.md) (isolated counter starting at `000000`).
+> **Registry:** Claim the next `FEAT-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../INDEX.md) (isolated counter starting at `000000`).
 > **Status:** `Draft` | `In Review` | `Approved` | `In Progress` | `Done`
 > **Parent Roadmap Item:** [RM-000000: <Roadmap Title>](../roadmap-item.md)
 > **Feature Owner:** <Engineer / PM>
@@ -10,17 +10,17 @@
 ## 1. Links & Traceability
 - **Parent:** [RM-XXX](../roadmap-item.md)
 - **Child User Stories:**
-  - [US-001: <Story Title>](./US-001-<slug>/user-story.md)
-- **Detail Analysis:** [Analysis](../../../analysis/<slug>.md)
+  - [US-000000: <Story Title>](./US-000000-<slug>/user-story.md)
+- **Detail Analysis:** [Analysis](../../../../analysis/<slug>.md)
 - **Architecture & External Interfaces:**
-  - [Design / ADR](../../../architecture/<slug>.md)
-  - [External Interface](../../../architecture/<interface-slug>.md)
+  - [Design / ADR](../../../../architecture/<slug>.md)
+  - [External Interface](../../../../architecture/<interface-slug>.md)
 - **Data Models:**
-  - [Logical Model](../../../data-models/<ldm-slug>.md)
-  - [Physical Model](../../../data-models/<pdm-slug>.md)
+  - [Logical Model](../../../../data-models/<ldm-slug>.md)
+  - [Physical Model](../../../../data-models/<pdm-slug>.md)
 - **Diagrams (`/diagram-design`):**
-  - Interactive HTML: [Story Map](../../../diagrams/feat-xxx-story-map.html)
-  <!-- Optional if exported as image: ![Story Map](../../../diagrams/feat-xxx-story-map.png) -->
+  - Interactive HTML: [Story Map](../../../../diagrams/feat-xxx-story-map.html)
+  <!-- Optional if exported as image: ![Story Map](../../../../diagrams/feat-xxx-story-map.png) -->
 
 ---
 

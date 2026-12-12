@@ -32,4 +32,4 @@ body:
     id: doc_link
     attributes:
       label: Linked Feature / Analysis / Design Docs
-      placeholder: docs/planning/RM-000000-<slug>/FEAT-000000-<slug>/feature.md
+      placeholder: docs/planning/SPRINT-000001-<slug>/RM-000001-<slug>/FEAT-000001-<slug>/feature.md

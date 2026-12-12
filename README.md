@@ -26,12 +26,13 @@
 
 The Spring Boot backend is structured as a **Spring Modulith** modular monolith under `com.reForm.backend`, with module boundaries verified automatically in `ModuleArchitectureTests`:
 
-- `core` (`OPEN` shared kernel): `BaseEntity`, `JsonbConverter`, `AuthenticatedUser`, domain exceptions, and Redis/Bucket4j rate limiting.
+- `core` (`OPEN` shared kernel): `BaseEntity`, `JsonbConverter`, `AuthenticatedUser`, domain exceptions, `PasswordEncoderConfig`, and Redis caching (`RedisCacheConfig`).
 - `user`: User accounts, workspaces, and auth/access ports (`IUserService`, `IWorkspaceService`, `IUserAuthPort`, `IWorkspaceAccessPort`).
-- `form`: Form builder, public rendering, block schema polymorphism (`StaticBlock`, `ConversationalBlock`), AI agent profiles, and ports (`IFormBuilderService`, `IFormRenderingService`, `IFormQueryPort`, `IFormAccessPort`, `IFormAiPort`).
-- `submission`: Form submission validation, AI transcript persistence, and creator submission queries (`ISubmissionProcessor`).
+- `form`: Form builder, public rendering, block schema polymorphism (`StaticBlock`, `ConversationalBlock`), dormant AI profile baseline (`FormAiAgentProfile`, `IFormAiPort` — see [`docs/architecture/dormant-form-ai-profile.md`](docs/architecture/dormant-form-ai-profile.md)), and ports (`IFormBuilderService`, `IFormRenderingService`, `IFormQueryPort`, `IFormAccessPort`, `IFormAiPort`).
+- `submission`: Form submission validation, AI transcript storage (`JSONB`), and creator submission queries (`ISubmissionProcessor`).
 - `auth`: JWT authentication, Spring Security filter chain, `WorkspaceSecurity`, and `FormSecurity`.
-- `ai`: Twin-socket WebSocket proxy (`VoiceSyncWSHandler`), voice/LLM adapters (real + `mock` profile), tool handlers, `SessionStateAgent`, and `LayoutAgent`.
+
+*(Real-time `ai/` adapters/tools and Bucket4j rate limiting were intentionally removed so they can be designed cleanly from `docs/` before rebuilding.)*
 
 ---
 
@@ -131,12 +132,12 @@ reForm-Web-App/
 │   ├── README.md               # Docs index, traceability, & /diagram-design conventions
 │   ├── MAINTENANCE_GUIDE.md    # Pre-flight setup checklist (containers, migrations, env) & troubleshooting
 │   ├── PROGRAMMING_GUIDELINES.md # Developer handbook (clean code, branching, rules, testing)
-│   ├── planning/               # Nested Roadmap -> Feature -> User Story -> Task Breakdown + templates
+│   ├── planning/               # Nested Sprint -> RM -> Feature -> User Story -> tasks/ + templates
 │   ├── analysis/               # Detail analysis docs + TEMPLATE.md
 │   ├── architecture/           # ADRs, design/interface templates, & auto-generated openapi.json
 │   ├── data-models/            # Logical (LDM) & Physical (PDM) templates
 │   ├── diagrams/               # HTML/SVG/PNG visuals generated with /diagram-design
-│   └── knowledge/              # Engineering guides & weekly implementation notes
+│   └── knowledge/              # Personal dev study notes per developer (pth/, tdt/ — NOT official specs)
 ├── scripts/
 │   ├── start_dev_containers.sh # Start/stop PostgreSQL & Redis dev containers
 │   └── run_all_tests.sh        # Unified test runner script
@@ -145,11 +146,10 @@ reForm-Web-App/
 │   ├── pom.xml                 # Spring Boot 4.1 + Spring Modulith 2.1
 │   └── src/
 │       ├── main/java/com/reForm/backend/
-│       │   ├── ai/             # WebSocket proxy, real/mock AI adapters, agents, tools
 │       │   ├── auth/           # Security config, JWT, workspace/form access checks
 │       │   ├── config/         # Async & OpenAPI configuration
-│       │   ├── core/           # Shared kernel (BaseEntity, exceptions, rate limiting)
-│       │   ├── form/           # Form authoring, block model, AI profiles, ports
+│       │   ├── core/           # Shared kernel (BaseEntity, exceptions, PasswordEncoder, Redis cache)
+│       │   ├── form/           # Form authoring, block model, dormant FormAi* profiles/port
 │       │   ├── submission/     # Submission processing & workspace queries
 │       │   └── user/           # User & workspace management
 │       └── main/resources/
@@ -187,9 +187,9 @@ Run the Spring Modulith boundary verification, mock profile tests, and unit/cont
 cd backend
 ./mvnw test
 ```
-Key architectural & profile checks:
+Key architectural & boot checks:
 - `ModuleArchitectureTests`: verifies `ApplicationModules.of(BackendApplication.class).verify()` (no cycles, no cross-module entity/repository leaks).
-- `MockProfileContextTests` & `MockAiAdaptersTest`: verifies `@Profile("mock")` wiring and simulated REST/WebSocket flows without external API keys.
+- `BackendApplicationTests`: verifies full Spring Boot context, Liquibase migrations, and Hibernate `ddl-auto: validate` against PostgreSQL & Redis.
 
 ### Frontend Checks & Tests
 ```bash
@@ -209,12 +209,12 @@ npm run build       # Production build check
 - **[`AGENTS.md`](AGENTS.md)** — Operating manual for AI coding agents and automated harnesses (module map, invariants, per-feature playbooks, scripts, hard guardrails)
 
 All project documentation lives as Markdown under [`docs/`](docs/README.md) with starter templates in every folder:
-- **[`docs/planning/`](docs/planning/README.md)** — Nested `Roadmap Item -> Feature -> User Story -> Task Breakdown` folders + `_templates/`
+- **[`docs/planning/`](docs/planning/README.md)** — Nested `Sprint -> Roadmap Item -> Feature -> User Story -> tasks/` folders + `_templates/`
 - **`docs/analysis/`** — Detail analysis ([`TEMPLATE.md`](docs/analysis/TEMPLATE.md))
 - **`docs/architecture/`** — Architecture designs ([`TEMPLATE-DESIGN.md`](docs/architecture/TEMPLATE-DESIGN.md)), ADRs ([`TEMPLATE-ADR.md`](docs/architecture/TEMPLATE-ADR.md)), external interfaces ([`TEMPLATE-EXTERNAL-INTERFACE.md`](docs/architecture/TEMPLATE-EXTERNAL-INTERFACE.md)), and auto-generated [`openapi.json`](docs/architecture/openapi.json)
 - **`docs/data-models/`** — Logical ([`TEMPLATE-LOGICAL.md`](docs/data-models/TEMPLATE-LOGICAL.md)) & Physical ([`TEMPLATE-PHYSICAL.md`](docs/data-models/TEMPLATE-PHYSICAL.md)) data model templates
 - **[`docs/diagrams/`](docs/diagrams/README.md)** — Interactive `.html` diagrams (and optional `.png`/`.svg` exports) linked from Markdown docs
-- **`docs/knowledge/`** — Existing engineering deep-dives (`pth/`, `tdt/`)
+- **`docs/knowledge/`** — Personal study notes per developer (`pth/`, `tdt/`; not official project specs or architecture docs)
 
 ### Auto-Generating `openapi.json`
 `docs/architecture/openapi.json` is automatically generated by `springdoc-openapi-maven-plugin` during Maven `verify` (booting the app in `mock` profile on port `18080`, fetching `/v3/api-docs`, and stopping cleanly):

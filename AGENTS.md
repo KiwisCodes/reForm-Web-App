@@ -6,7 +6,7 @@ This document is the authoritative operating guide for AI coding agents, harness
 
 ## 1. Project Snapshot & Stack
 
-- **Backend (`backend/`)**: Java 21 (bytecode target), **Spring Boot 4.1.0**, **Spring Modulith 2.1.3**, Spring Security (stateless JWT), Spring Data JPA (Hibernate + PostgreSQL 15 JSONB), **Liquibase** (`ddl-auto: validate`), Redis 7 (Lettuce + Bucket4j), Spring WebSocket + WebFlux (`WebClient`), MapStruct, Lombok, Springdoc OpenAPI.
+- **Backend (`backend/`)**: Java 21 (bytecode target), **Spring Boot 4.1.0**, **Spring Modulith 2.1.3**, Spring Security (stateless JWT), Spring Data JPA (Hibernate + PostgreSQL 15 JSONB), **Liquibase** (`ddl-auto: validate`), Redis 7 (Lettuce caching), MapStruct, Lombok, Springdoc OpenAPI.
 - **Frontend (`frontend/`)**: **Angular 21 LTS** (standalone, zoneless), TypeScript 5.9 (strict + `strictTemplates`), SCSS layered cascade (`@layer reset, base, theme, components, utilities`), Vitest, ESLint (`angular-eslint`), Prettier.
 - **Infrastructure**: Docker Compose (`backend/docker-compose.yml`) running PostgreSQL 15 (`localhost:5432/reform_db`) and Redis 7 (`localhost:6379`).
 - **Docs (`docs/`)**: Markdown specs, nested `planning/` hierarchy, auto-generated `docs/architecture/openapi.json`, and `/diagram-design` HTML diagrams.
@@ -28,34 +28,33 @@ reForm-Web-App/
 │   ├── README.md                              # Docs index, traceability, & /diagram-design matrix
 │   ├── MAINTENANCE_GUIDE.md                   # Pre-flight local setup checklist & troubleshooting
 │   ├── PROGRAMMING_GUIDELINES.md              # Human developer handbook (clean code & branching)
-│   ├── planning/                              # RM-000000 -> FEAT-000000 -> US-000000 -> TASK-000000 (+ INDEX.md & _templates/)
+│   ├── planning/                              # SPRINT-000000 -> RM-000000 -> FEAT-000000 -> US-000000 -> tasks/TASK-000000 (+ INDEX.md & _templates/)
 │   ├── analysis/                              # Detail analysis (+ TEMPLATE.md)
 │   ├── architecture/                          # ADRs, design/interface templates, & openapi.json
 │   ├── data-models/                           # Logical (LDM) & Physical (PDM) templates
 │   ├── diagrams/                              # Self-contained .html (and optional .png/.svg) diagrams
-│   └── knowledge/                             # Engineering guides (pth/, tdt/)
+│   └── knowledge/                             # Personal dev notes per developer (pth/, tdt/ — NOT official specs)
 ├── backend/
 │   ├── pom.xml                                # Spring Boot 4.1, Modulith 2.1, Liquibase, springdoc plugin
 │   ├── docker-compose.yml                     # Postgres 15 & Redis 7
 │   └── src/
 │       ├── main/java/com/reForm/backend/
-│       │   ├── core/        (OPEN module)     # BaseEntity, JsonbConverter, AuthenticatedUser, exceptions, Bucket4j rate limit
+│       │   ├── core/        (OPEN module)     # BaseEntity, JsonbConverter, AuthenticatedUser, PasswordEncoderConfig, RedisCacheConfig, exceptions
 │       │   ├── user/                          # Users, workspaces; exports user.port, user.dto
-│       │   ├── form/                          # Forms, polymorphic AbstractBlock, AI profiles; exports form.port, form.dto
+│       │   ├── form/                          # Forms, polymorphic AbstractBlock, dormant FormAi* profiles/port; exports form.port, form.dto
 │       │   ├── submission/                    # Submission validation & queries; exports submission.port, submission.dto
 │       │   ├── auth/                          # SecurityConfig, JWT, WorkspaceSecurity, FormSecurity; exports auth.port
-│       │   ├── ai/                            # VoiceSyncWSHandler, real & @Profile("mock") adapters, agents, tools; exports ai.port, ai.event
 │       │   └── config/                        # AsyncConfig, OpenApiConfig
 │       ├── main/resources/
 │       │   ├── application.yml                # Default config (ddl-auto: validate, Liquibase enabled)
-│       │   ├── application-mock.yml           # Mock profile placeholder keys
+│       │   ├── application-mock.yml           # Mock profile notes (no external API keys required currently)
 │       │   ├── logback-spring.xml             # Per-session MDC logging
 │       │   └── db/changelog/
 │       │       ├── db.changelog-master.yaml   # Master changelog
 │       │       └── changes/                   # Forward-only SQL migrations (001-initial-schema.sql, ...)
 │       └── test/java/com/reForm/backend/
 │           ├── ModuleArchitectureTests.java   # Spring Modulith boundary enforcement
-│           ├── MockProfileContextTests.java   # Full Spring boot check under @ActiveProfiles("mock")
+│           ├── BackendApplicationTests.java   # Full Spring Boot + Liquibase boot check
 │           └── ...
 └── frontend/
     ├── angular.json, package.json, proxy.conf.json
@@ -89,7 +88,7 @@ cd backend && SPRING_PROFILES_ACTIVE=mock ./mvnw spring-boot:run
 
 # 3. Backend — run tests (always run ModuleArchitectureTests after structural changes)
 cd backend && ./mvnw test
-cd backend && ./mvnw test -Dtest=ModuleArchitectureTests,MockProfileContextTests,MockAiAdaptersTest
+cd backend && ./mvnw test -Dtest=ModuleArchitectureTests,BackendApplicationTests
 
 # 4. Backend — regenerate docs/architecture/openapi.json automatically (boots mock profile on :18080)
 cd backend && ./mvnw verify -DskipTests
@@ -110,21 +109,20 @@ cd frontend && npm run build                  # Production build check
 ## 4. Non-Negotiable Architectural Invariants
 
 1. **Spring Modulith Boundaries (`ModuleArchitectureTests`)**
-   - `core` is `@ApplicationModule(type = OPEN)`. It must NEVER import from `ai`, `auth`, `form`, `submission`, or `user`.
-   - Domain modules (`user`, `form`, `submission`, `auth`, `ai`) expose **only** packages annotated with `@NamedInterface` (`port`, `dto`, `event`).
+   - `core` is `@ApplicationModule(type = OPEN)`. It must NEVER import from `auth`, `form`, `submission`, or `user` (nor future `ai`).
+   - Domain modules (`user`, `form`, `submission`, `auth`) expose **only** packages annotated with `@NamedInterface` (`port`, `dto`, `event`).
    - **Never** import another module's `repository`, `entity`, `service`, `controller`, or `mapper`. Always communicate via `*.port` interfaces, `*.dto` records, or Spring events.
    - **Zero circular dependencies.** Current DAG direction:
      - `user -> core`
-     - `form -> core`
+     - `form -> core` (contains dormant `FormAi*` / `IFormAiPort` documented in `docs/architecture/dormant-form-ai-profile.md`)
      - `submission -> core, form`
      - `auth -> core, user, form`
-     - `ai -> core, auth, form`
 2. **Liquibase + `ddl-auto: validate`**
    - Hibernate does NOT create or alter tables (`spring.jpa.hibernate.ddl-auto: validate`).
    - Every schema change MUST include a new numbered SQL changeset in `backend/src/main/resources/db/changelog/changes/` included from `db.changelog-master.yaml`.
    - **Never** modify an already-applied changeset file; add a new forward migration instead.
 3. **Keyless `mock` Profile Parity**
-   - Every external paid/API-key dependency (Gemini, Deepgram, Cartesia, future Stripe/webhooks) MUST have a `@Profile("!mock")` real implementation and a `@Profile("mock")` fake implementation behind a `port` interface so `SPRING_PROFILES_ACTIVE=mock` and `MockProfileContextTests` work with zero secrets.
+   - Every external paid/API-key dependency (Gemini, Deepgram, Cartesia, future Stripe/webhooks) MUST have a `@Profile("!mock")` real implementation and a `@Profile("mock")` fake implementation behind a `port` interface so `SPRING_PROFILES_ACTIVE=mock` works with zero secrets.
 4. **Jackson 3 vs. Jackson 2 Annotations (Spring Boot 4 Trap)**
    - Spring Boot 4 uses **Jackson 3** (`tools.jackson.databind.ObjectMapper`, `tools.jackson.databind.JsonNode`, `tools.jackson.databind.annotation.JsonDeserialize`).
    - Structural annotations (`@JsonTypeInfo`, `@JsonSubTypes`, `@JsonIgnoreProperties`) still come from `com.fasterxml.jackson.annotation.*`.
@@ -143,7 +141,7 @@ cd frontend && npm run build                  # Production build check
 ### Playbook A: Adding or Updating Data Models
 1. **Plan & Document**: Update/create Logical & Physical docs in `docs/data-models/` (using `TEMPLATE-LOGICAL.md` & `TEMPLATE-PHYSICAL.md`) if introducing tables or major schema changes.
 2. **Write Liquibase Migration**:
-   - Create `backend/src/main/resources/db/changelog/changes/<NNN>-<short-description>.sql` starting with `--liquibase formatted sql` and `--changeset <author>:<id>`.
+   - Create `backend/src/main/resources/db/changelog/changes/<NNN>-<short-description>.sql` starting with `--liquibase formatted sql`, `--changeset <author>:<id>`, and explicit `--rollback` SQL ("down" migration, or `--rollback empty` if irreversible).
    - Register it in `backend/src/main/resources/db/changelog/db.changelog-master.yaml`.
    - Keep foreign keys **intra-module only**; cross-module links store bare `UUID` columns (e.g., `form_id`, `workspace_id`).
 3. **Update JPA Entity**:
@@ -186,21 +184,20 @@ cd frontend && npm run build                  # Production build check
 4. **Verify**:
    - Run `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`.
 
-### Playbook D: Working with AI Tools, Voice Adapters & Agents
-1. **New AI Tool**: Implement `IToolCallHandler` in `ai/tool/handler/<category>/`, annotate `@Component` (auto-discovered by `ToolCallRegistry`), register its schema in `SessionContextService.buildToolDeclarations`, and call other modules only via `IFormAiPort` / ports.
-2. **New Voice/LLM Provider**: Implement `ISttProviderStrategy`, `ITtsProviderStrategy`, `IAiModelProviderStrategy`, or `IAiVoiceAdapter`, and ensure `@Profile("mock")` keeps working without API keys.
-3. **Async Side Effects**: Emit immutable `record` events in `ai/event/` handled by `@Async @EventListener`.
+### Playbook D: Rebuilding AI / Voice / Rate-Limiting Features
+1. The previous `ai/` module and Bucket4j rate limiting were intentionally removed so they can be designed cleanly in `docs/` first (`docs/analysis/`, `docs/architecture/TEMPLATE-DESIGN.md`, `docs/architecture/TEMPLATE-EXTERNAL-INTERFACE.md`).
+2. Before implementing a new `ai` module, review `docs/architecture/dormant-form-ai-profile.md` (which documents the preserved `FormAiAgentProfile`, `IFormAiPort`, `FormAiIntegrationService`, and `FormAiDataInitializer` inside `form/`), keep `@Profile("mock")` parity for any external paid keys, and never block WebSocket/audio threads with slow DB/HTTP calls.
 
 ### Playbook E: Writing Code, Running Tests & Verification
 1. Write fast unit tests first (Mockito in `backend/src/test`, Vitest in `frontend/src/**/*.spec.ts`).
 2. Always run `ModuleArchitectureTests` after adding/moving classes, packages, or imports.
-3. Run `MockProfileContextTests` after changing Spring bean wiring, `@Profile`, or `application*.yml`.
+3. Run `BackendApplicationTests` after changing Spring bean wiring, `@Profile`, Liquibase, or `application*.yml`.
 4. Run `./mvnw verify -DskipTests` after changing REST controllers or DTOs to refresh `docs/architecture/openapi.json`.
 5. Run `npm run typecheck && npm run lint && npm test && npm run build` for any frontend change.
 
 ### Playbook F: Documentation & Diagrams (`/diagram-design`)
 - Follow the templates in `docs/planning/_templates/`, `docs/analysis/`, `docs/architecture/`, and `docs/data-models/`.
-- Claim and increment isolated 6-digit IDs (`RM-000000`, `FEAT-000000`, `US-000000`, `TASK-000000`) in `docs/planning/INDEX.md`, and format commits as `TASK-XXXXXX: <1-line summary>` with a concise bulleted body.
+- Claim and increment isolated 6-digit IDs (`SPRINT-000000`, `RM-000000`, `FEAT-000000`, `US-000000`, `TASK-000000`) in `docs/planning/INDEX.md`, and format commits as `TASK-XXXXXX: <1-line summary>` with a concise bulleted body.
 - All diagrams must be created using the **`/diagram-design`** skill ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)), saved in `docs/diagrams/` as `.html` (plus optional `.png`/`.svg`), and linked from the relevant Markdown doc.
 
 ---

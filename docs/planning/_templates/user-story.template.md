@@ -1,6 +1,6 @@
 # [US-000000] <User Story Title>
 
-> **Registry:** Claim the next `US-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../INDEX.md) (isolated counter starting at `000000`).
+> **Registry:** Claim the next `US-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../../INDEX.md) (isolated counter starting at `000000`).
 > **Status:** `Draft` | `Refining` | `Ready` | `In Progress` | `In Review` | `Done`
 > **Parent Feature:** [FEAT-000000: <Feature Title>](../feature.md)
 > **Assignee:** <Developer>
@@ -10,12 +10,12 @@
 ## 1. Links & Traceability
 - **Parent Feature:** [FEAT-XXX](../feature.md)
 - **Child Task Breakdowns:**
-  - [TASK-000000: <Task Title>](./TASK-000000-<slug>.md)
-- **Detail Analysis:** [Analysis](../../../../analysis/<slug>.md)
-- **API / Interface Contract:** [OpenAPI](../../../../architecture/openapi.json) | [Interface Spec](../../../../architecture/<slug>.md)
+  - [TASK-000000: <Task Title>](./tasks/TASK-000000-<slug>.md)
+- **Detail Analysis:** [Analysis](../../../../../analysis/<slug>.md)
+- **API / Interface Contract:** [OpenAPI](../../../../../architecture/openapi.json) | [Interface Spec](../../../../../architecture/<slug>.md)
 - **Diagrams (`/diagram-design`):**
-  - Interactive HTML: [User Flow](../../../../diagrams/us-xxx-flow.html)
-  <!-- Optional if exported as image: ![User Flow](../../../../diagrams/us-xxx-flow.png) -->
+  - Interactive HTML: [User Flow](../../../../../diagrams/us-xxx-flow.html)
+  <!-- Optional if exported as image: ![User Flow](../../../../../diagrams/us-xxx-flow.png) -->
 
 ---
 
@@ -62,7 +62,7 @@ Describe why this slice exists right now, what user friction or gap it solves, a
 | :--- | :--- | :--- | :--- | :--- |
 | `AC-N1` | Security & Multi-Tenancy | **Given** any authenticated API call **When** accessing workspace/form resources **Then** identity comes only from `AuthenticatedUser` and queries scope by `workspaceId` | Zero IDOR/cross-tenant leaks; no secrets logged | `Integration Test` + Code Review |
 | `AC-N2` | Performance & Concurrency | **Given** `<normal/peak load or live audio stream>` **When** `<action executes>` **Then** response completes within `<e.g., p95 < 300ms>` without blocking WS frame threads | No blocking DB/HTTP calls on WebSocket threads (`@Async` events used) | `Integration Test` / `Manual Test` (latency/thread check) |
-| `AC-N3` | Architecture & Data Integrity | **Given** changes to modules or schema **When** tests and build run **Then** Modulith boundaries, Liquibase schema, and `mock` profile remain intact | `ModuleArchitectureTests`, `MockProfileContextTests`, `ddl-auto: validate` pass | `Architecture / Static Check` (`./mvnw test`) |
+| `AC-N3` | Architecture & Data Integrity | **Given** changes to modules or schema **When** tests and build run **Then** Modulith boundaries, Liquibase schema, and `mock` profile remain intact | `ModuleArchitectureTests`, `BackendApplicationTests`, `ddl-auto: validate` pass | `Architecture / Static Check` (`./mvnw test`) |
 | `AC-N4` | Accessibility & Frontend Quality | **Given** UI changes in Angular 21 **When** interacting via keyboard or screen reader **Then** controls remain reachable and semantic | `eslint` a11y rules pass; `tsc --noEmit` & `npm run build` pass | `Architecture / Static Check` + `Manual Test` (keyboard/a11y) |
 | `AC-N5` | Observability & Error Handling | **Given** a runtime exception or failed external call **When** the request fails **Then** structured error (`ProblemDetail`) and MDC session logs are emitted | Clear log entry with correlation/session ID; no stack trace leaked to client | `Unit Test` / `Manual Test` (Bruno + logs) |
 
@@ -75,7 +75,7 @@ Use these exact labels in the **How to Test** column above so engineering and QA
 | Test Type | What It Verifies | Tools & Location in `reForm` |
 | :--- | :--- | :--- |
 | **`Unit Test`** | Isolated business logic, validation, state transitions, and Angular signals/components with mocked dependencies | Backend: JUnit 5 + Mockito (`backend/src/test`); Frontend: Vitest (`frontend/src/**/*.spec.ts`) |
-| **`Integration Test`** | Real Spring context wiring, Liquibase + Postgres (`ddl-auto: validate`), Redis, `@PreAuthorize`, HTTP serialization (`MockMvc`), `mock` profile startup | Backend: `@SpringBootTest` / `MockProfileContextTests` (`backend/src/test`) |
+| **`Integration Test`** | Real Spring context wiring, Liquibase + Postgres (`ddl-auto: validate`), Redis, `@PreAuthorize`, HTTP serialization (`MockMvc`), `mock` profile startup | Backend: `@SpringBootTest` / `BackendApplicationTests` (`backend/src/test`) |
 | **`Architecture / Static Check`** | Module boundary enforcement, strict TypeScript, template accessibility lint, production bundle, OpenAPI generation | `ModuleArchitectureTests`, `npm run typecheck`, `npm run lint`, `npm run build`, `./mvnw verify` |
 | **`Contract / API Test`** | Request/response payloads match `docs/architecture/openapi.json` or WebSocket frame schemas | Bruno collections (`MAINTENANCE_GUIDE.md`), Swagger UI, schema assertions |
 | **`E2E Test`** | Full multi-step user journey across live Angular UI + Spring Boot API + Postgres/Redis | Full-stack browser test / automated end-to-end flow |
@@ -92,7 +92,7 @@ Move status from `Draft` -> `Refining` -> `Ready` only when **all** items below 
 - [ ] **Non-Functional ACs** specify Security, Performance, Architecture/Liquibase/`mock` compliance, Accessibility, and Observability targets.
 - [ ] Every row in both AC tables defines a concrete entry in **How to Test**.
 - [ ] Dependencies (backend ports, migrations, `openapi.json`, external APIs) are resolved or mocked cleanly.
-- [ ] Story is broken down into `TASK-XXXXXX` files in this folder (`TASK-000000-<slug>.md`).
+- [ ] Story is broken down into `TASK-XXXXXX` files inside `./tasks/` (`./tasks/TASK-000000-<slug>.md`).
 
 ---
 
@@ -103,7 +103,7 @@ Use [`/diagram-design`](https://github.com/cathrynlavery/diagram-design) to crea
 
 ## 7. How to Ask for Review
 1. Confirm every Functional and Non-Functional AC row has a concrete **How to Test** method and satisfies the Refinement Checklist above.
-2. Break the story into Task Breakdown files in this folder (`TASK-XXXXXX-<slug>.md`).
+2. Break the story into Task Breakdown files under `./tasks/` (`TASK-XXXXXX-<slug>.md`).
 3. Open a PR or refinement review tagging **Product Owner**, **Backend/Frontend Peer**, and **QA**:
    - *Are Functional and Non-Functional ACs unambiguous, complete, and testable?*
    - *Does every AC row map to the right test level (`Unit`, `Integration`, `Architecture/Static`, `Contract`, `E2E`, `Manual`)?*

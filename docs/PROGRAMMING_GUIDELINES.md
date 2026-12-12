@@ -83,6 +83,7 @@ If Module A depends on Module B, Module B must **never** depend on Module A.
 
 ### JPA, Hibernate & Database Migrations (Liquibase)
 - **DO** write a new Liquibase SQL file under `backend/src/main/resources/db/changelog/changes/` for every schema change and register it in `db.changelog-master.yaml`.
+- **DO** include explicit `--rollback` statements ("down" SQL, or `--rollback empty` when intentionally irreversible) in every Liquibase Formatted SQL changeset — Liquibase cannot auto-infer rollbacks from raw SQL. For breaking changes in production, use **Expand-and-Contract** / forward-fix migrations (`003-...sql`) so rolling back code never wipes live data.
 - **DON'T** ever edit an already-applied Liquibase migration file (checksums will fail on existing environments). Always add a new forward changeset.
 - **DON'T** switch `spring.jpa.hibernate.ddl-auto` back to `update` or `create-drop`—`validate` catches entity-vs-DB mismatches early before production.
 - **DO** default JPA relationships to `FetchType.LAZY` and watch for **N+1 queries** (use `@EntityGraph` or `JOIN FETCH` when you intentionally need children, as in `WorkspaceRepository`).
@@ -96,6 +97,23 @@ If Module A depends on Module B, Module B must **never** depend on Module A.
 - **DO** always scope queries by `workspaceId` (e.g., `findByIdAndWorkspaceId(formId, workspaceId)`) to prevent Insecure Direct Object Reference (IDOR) bugs across tenants.
 - **DON'T** ever log API keys, JWT tokens, passwords, or raw sensitive PII.
 - **DO** keep `@Profile("mock")` parity whenever adding external integrations so anyone can develop and test locally without secrets.
+
+### Logging Strategy (`@Slf4j` + Logback)
+Our backend uses **SLF4J** (`@Slf4j` from Lombok) as the logging API in Java code, backed by **Logback** ([`logback-spring.xml`](../backend/src/main/resources/logback-spring.xml)) as the engine writing to `CONSOLE` and rotating/sifting file appenders (`logs/sessions/${sessionId}.log`, defaulting to `logs/sessions/system.log`):
+
+| Level | When to Use | Example in `reForm` |
+| :--- | :--- | :--- |
+| **`ERROR`** | Unexpected system failures that need attention (`500`, broken DB/Redis, unhandled async error). **Always** pass the `Exception` as the last argument so the stack trace is logged. | `log.error("Failed persisting submission for formId={}", formId, ex);` |
+| **`WARN`** | Recoverable issues, invalid client behavior, rejected access, or degraded fallback. | `log.warn("Rejected submission on draft formId={}", formId);` |
+| **`INFO`** | High-value business lifecycle milestones only (startup, registration, form published, submission saved). **Never** log `INFO` inside loops or per audio frame. | `log.info("Published formId={} in workspaceId={}", formId, workspaceId);` |
+| **`DEBUG`** | Developer diagnostics helpful when reproducing bugs (cache hits/misses, branch decisions, parsed IDs). Hidden under root `INFO` until enabled per package. | `log.debug("Loaded {} blocks for formId={}", blocks.size(), formId);` |
+| **`TRACE`** | Very noisy step-by-step internals or payload dumps. Local troubleshooting only; never enable broadly in production. | `log.trace("Parsed block payload keys={}", keys);` |
+
+**Logging Rules (Do's & Don'ts):**
+- **DO** use parameterized `{}` placeholders (`log.info("User {} updated", userId)`) — **never** concatenate strings (`+`) and **never** use `System.out.println`.
+- **DO** include correlation IDs (`workspaceId`, `formId`, `submissionId`, or `MDC.put("sessionId", ...)` cleaned up in a `finally` block).
+- **DON'T** log full request DTOs that contain secrets/passwords (e.g., never pass `UserRegisterRequestDto`, JWT strings, or API keys into `log.info`).
+- **DON'T** log and rethrow the exact same exception at multiple layers (creates duplicate stack traces — log at the boundary/handler or where handled).
 
 ### Real-Time WebSockets & Concurrency
 - **DO** wrap `WebSocketSession` with `WebSocketSessionUtils.wrapSafeSession(...)` because Tomcat throws if two threads write to the same socket simultaneously.
@@ -129,43 +147,75 @@ If Module A depends on Module B, Module B must **never** depend on Module A.
 
 ---
 
-## 6. Testing Strategy & How to Run Tests
+## 6. Testing Strategy, Test Types & IntelliJ Debugging
 
-### What to Test (and What Makes a Good Test)
-- **Unit tests (fast, isolated, run constantly):** Test business rules, edge cases, validation failures, and state transitions (`SubmissionProcessorTest`, `SessionStateAgentTest`, `MockAiAdaptersTest`, Vitest `*.spec.ts`).
-- **Architecture tests:** `ModuleArchitectureTests` verifies Spring Modulith module boundaries in seconds—never disable it.
-- **Integration / context tests:** `BackendApplicationTests` and `MockProfileContextTests` verify Spring wiring, Liquibase migrations, and Hibernate `ddl-auto: validate` against real PostgreSQL & Redis.
-- **Good test habits:**
-  - Test **behavior & contracts** (inputs -> outputs / side effects), not private method call order.
-  - Test failure paths (401/403, missing required field, draft form rejection, expired session), not just happy paths.
-  - Never relax or delete a failing assertion without understanding *why* it failed.
+### Types of Tests in `reForm`
 
-### How to Run Everything Locally
+These map directly to the **How to Test** column in User Story Acceptance Criteria:
+
+| Test Type | What It Tests | Speed & Scope | Tools & Examples in `reForm` |
+| :--- | :--- | :--- | :--- |
+| **`Unit Test`** | Isolated service/component logic, edge cases, validation errors with mocked collaborators (`Mockito`) | Fastest (ms), no Docker/HTTP | `SubmissionProcessorTest`, `AsyncConfigTest`, `frontend/src/**/*.spec.ts` (`Vitest`) |
+| **`Integration Test`** | Full Spring context, Liquibase + Postgres (`ddl-auto: validate`), Redis cache, `@PreAuthorize`, HTTP serialization (`MockMvc`) | Medium (s), requires Postgres & Redis | `BackendApplicationTests` (`@SpringBootTest` + Liquibase) |
+| **`Architecture / Static Check`** | Spring Modulith boundaries (no cycles/leaks), strict TypeScript, template accessibility ESLint, bundle build, OpenAPI spec generation | Fast–Medium | `ModuleArchitectureTests`, `npm run typecheck`, `npm run lint`, `npm run build`, `./mvnw verify -DskipTests` |
+| **`Contract / API Test`** | HTTP endpoints, status codes, headers (`X-Workspace-Id`), and JSON schemas match [`openapi.json`](./architecture/openapi.json) | Fast–Medium | Bruno collections (`MAINTENANCE_GUIDE.md`), Swagger UI (`/swagger-ui.html`) |
+| **`E2E Test`** | Full user journey across running Angular UI -> Spring Boot API -> Postgres/Redis | Slowest, end-to-end | Browser E2E suite (Playwright / full-stack flows once UI pages exist) |
+| **`Manual Test`** | Visual layout, keyboard/screen-reader usability, Swagger/Bruno smoke tests, DBeaver SQL inspection | Human verification | Browser DevTools + Swagger UI + Bruno + DBeaver (record steps in PR) |
+
+### Good Test Habits
+- Test **behavior & contracts** (inputs -> outputs / side effects), not private method call order.
+- Always test **failure paths** (`401`/`403`, missing required fields, draft-form submission rejection, wrong workspace), not just happy paths.
+- Never `@Disabled`, delete, or weaken a failing assertion just to make CI green — fix the root cause (code or outdated test expectation).
+
+### How to Run Tests Locally
 
 ```bash
-# 1. Start local Postgres 15 & Redis 7 dev containers
+# 1. Start local Postgres 15 & Redis 7 dev containers (required for Integration / verify runs)
 ./scripts/start_dev_containers.sh up
 
-# 2. Run backend without API keys (mock profile)
+# 2. Run backend tests
 cd backend
-SPRING_PROFILES_ACTIVE=mock ./mvnw spring-boot:run
-
-# 3. Run backend tests
-./mvnw test                                                           # Full suite
-./mvnw test -Dtest=ModuleArchitectureTests                            # Spring Modulith boundary check
-./mvnw test -Dtest=MockProfileContextTests,MockAiAdaptersTest         # Mock profile verification
+./mvnw test                                                           # Full backend suite (Unit + Architecture + Integration)
+./mvnw test -Dtest=ModuleArchitectureTests                            # Spring Modulith boundary check only
+./mvnw test -Dtest=BackendApplicationTests                            # Spring Boot + Liquibase + ddl-auto: validate
 ./mvnw test -Dtest=SubmissionProcessorTest                            # Single test class
+./mvnw test -Dtest=SubmissionProcessorTest#shouldThrowWhenDraft        # Single test method
 
-# 4. Run full Maven verify + auto-regenerate docs/architecture/openapi.json
-./mvnw verify
+# 3. Verify & auto-regenerate docs/architecture/openapi.json
+./mvnw verify -DskipTests
 
-# 5. Run frontend checks & tests
+# 4. Run frontend checks & tests
 cd ../frontend
 npm run typecheck      # Strict TypeScript check
 npm run lint           # ESLint (TS + HTML accessibility)
-npm test               # Vitest unit tests
-npm run build          # Production build check
+npm test               # Vitest unit tests (single run)
+npm run test:watch     # Vitest interactive watch mode
+npm run build          # Production bundle check
 ```
+
+*(You can also run any single backend test class or method directly inside **IntelliJ IDEA** by clicking the green ▶ arrow in the editor gutter next to the class/method name.)*
+
+### How to Debug in IntelliJ IDEA (Breakpoints & Checkpoints)
+
+Instead of sprinkling `System.out.println` across files and forgetting to delete them, use IntelliJ's debugger:
+
+1. **Start in Debug Mode:**
+   - Click the **Bug icon (🐞)** next to `BackendApplication` (to debug live HTTP/Swagger/Bruno requests) or right-click a JUnit test's gutter icon -> **Debug 'SubmissionProcessorTest'**.
+2. **Line Breakpoints (Pause & Inspect):**
+   - Click the left gutter next to a line (red dot 🔴) where you want execution to pause.
+   - When execution hits that line, inspect **Variables** (exact runtime DTOs/entities), **Threads & Variables call stack** (how you got there), and **Watches** (pinned expressions).
+3. **Conditional Breakpoints (Avoid Stopping on Noise):**
+   - Right-click any red dot 🔴 -> enter a boolean **Condition** (e.g., `formId.toString().equals("11111111-1111-1111-1111-111111111111")` or `answers == null`). Execution only pauses when that condition is true.
+4. **Logpoints / Tracepoints (Non-Suspending Checkpoints):**
+   - **`Shift + Click`** the gutter (or right-click a breakpoint -> uncheck **Suspend** -> check **Evaluate and log**).
+   - IntelliJ prints your expression to the Debug Console every time execution passes that line **without pausing the thread** and **without editing any source file**! Great for loops, caches, or WebSocket/async handlers.
+5. **Exception Breakpoints (Catch Crashes at the Exact Throw Line):**
+   - Open **Run -> View Breakpoints (`Cmd+Shift+F8`)** -> click **`+` -> Java Exception Breakpoints** -> pick e.g. `ResourceNotAccessedException` or `NullPointerException`. IntelliJ freezes right when the exception is thrown, even inside library code.
+6. **Interactive Inspection & Stepping Controls:**
+   - **Evaluate Expression (`Opt+F8` / `Alt+F8`):** Run arbitrary Java expressions (`form.getBlocks().size()`, `userRepository.findById(id)`) while paused at a checkpoint to verify assumptions live.
+   - **Stepping:** `F8` (**Step Over** current line), `F7` (**Step Into** method call), `Shift+F8` (**Step Out** back to caller), `F9` (**Resume** until next checkpoint).
+7. **Frontend (Angular) Debugging:**
+   - Run `cd frontend && npm start`, open Chrome/Edge DevTools (`F12`): use **Sources** breakpoints on TypeScript components, **Network** tab (`Fetch/XHR`) to inspect `/api/...` calls proxied to `:8080`, and **Console** for client errors.
 
 ---
 
@@ -292,7 +342,7 @@ git push -u origin HEAD
 git fetch origin
 git rebase origin/main
 # Re-run tests after rebasing!
-cd backend && ./mvnw test -Dtest=ModuleArchitectureTests,MockProfileContextTests
+cd backend && ./mvnw test -Dtest=ModuleArchitectureTests,BackendApplicationTests
 # If you already pushed this branch earlier, update remote safely:
 git push --force-with-lease
 ```
@@ -555,8 +605,8 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 
 ### Team Lead / Tech Lead Workflow
 
-1. **Roadmap -> Feature -> Story Decomposition:**
-   - Create `RM-XXXXXX` and `FEAT-XXXXXX` Issues using the templates, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link child Stories/Tasks via GitHub **Sub-issues** (`Parent issue`).
+1. **Sprint -> Roadmap -> Feature -> Story Decomposition:**
+   - Plan each Sprint (`SPRINT-XXXXXX`), create 1-aspect `RM-XXXXXX` and `FEAT-XXXXXX` Issues using `.github/ISSUE_TEMPLATE/`, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link child Stories/Tasks via GitHub **Sub-issues** (`Parent issue`).
    - Run Three Amigos refinement on every User Story so its **Description**, **Functional & Non-Functional AC tables**, and **How to Test** column are filled before moving it to **`Ready`** (see [`docs/planning/README.md`](./planning/README.md)).
 2. **Board Triage & Project Automation:**
    - Use **reForm Delivery Plan** Board/Table views during planning/standups to monitor `Todo` / `In Progress` / `In Review` WIP limits and unblock stalled PRs.
@@ -580,7 +630,8 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 ## 9. Documentation & Code Review Workflow
 
 ### Documentation & Diagrams
-- Follow [`docs/README.md`](./README.md) for planning (`RM -> FEAT -> US -> TASK`), detail analysis, architecture/ADRs, external interfaces, and logical/physical data models.
+- Follow [`docs/README.md`](./README.md) for planning (`SPRINT -> RM -> FEAT -> US -> TASK`), optional detail analysis, architecture/ADRs, external interfaces, and logical/physical data models.
+- Keep `docs/knowledge/<your-initials>/` strictly for your own **personal study/learning notes** — never put official specs, ADRs, API contracts, or data models only in `docs/knowledge/`.
 - Create diagrams using **`/diagram-design`** ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)), save `.html` (and optional `.png`/`.svg`) in `docs/diagrams/`, and link them from the Markdown doc.
 - Never edit `docs/architecture/openapi.json` manually—run `cd backend && ./mvnw verify -DskipTests`.
 
@@ -592,3 +643,40 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 - [ ] Auth (`@PreAuthorize`) and tenant isolation (`workspaceId`) verified
 - [ ] No leftover debug logs, secrets, dead code, or `any` types
 - [ ] Unit/integration tests cover both happy path and failure cases
+
+---
+
+## 10. Versioning & Release Strategy (SemVer + Release Stages)
+
+We follow **Semantic Versioning (`X.Y.Z[-stage.N]`)**:
+- **`X` (MAJOR):** `0` while pre-V1 (`0.x.y` allows breaking API/DB changes while iterating). Becomes **`1.0.0`** at public V1 GA launch; afterwards bump `X` (`2.0.0`) only for breaking changes.
+- **`Y` (MINOR):** Backward-compatible features or promoting to the next release milestone (`0.1.0` -> `0.2.0`).
+- **`Z` (PATCH):** Bug fixes, security fixes, or infrastructure chores with no new user features (`0.0.1` -> `0.0.2`).
+- **`-alpha.N` / `-beta.N` / `-rc.N`:** Pre-release stage + monotonic build number (never reuse a tag).
+
+### Release Ladder
+
+Right now `backend/pom.xml` starts at `0.0.1-SNAPSHOT` and `frontend/package.json` at `0.0.0` (pre-Alpha baseline):
+
+| Stage / Tag | Audience | What Must Work Before Tagging | Mapped Focus (`RM` / Scope) |
+| :--- | :--- | :--- | :--- |
+| **`0.0.x`** *(Baseline)* | Team only | Local Docker, Liquibase, Modulith tests, CI skeleton, and docs foundation work. | `SPRINT-000000` (`RM-000000`) |
+| **`0.1.0-alpha.N`** *(Internal Alpha)* | Only teammates | Core Happy Path works end-to-end (create form -> submit/voice sync -> view submission); rough UI OK. | Sprint 1+ core `RM`s |
+| **`0.2.0-beta.N`** *(Closed/Public Beta)* | Early external testers | Security/IDOR fixes closed, polished Stitch UI, Google OAuth, credit hard gate enforced, error handling solid. | Beta hardening Sprints |
+| **`1.0.0-rc.N`** *(Release Candidate)* | Pre-launch QA freeze | Zero new features; bugfixes only, latency checks, full E2E/manual QA pass. | Pre-GA stabilization |
+| **`1.0.0`** *(GA / V1 Launch)* | Public SaaS users | Self-serve billing (Stripe), exports/webhooks, stable OpenAPI contract (`openapi.json`), Git tag `v1.0.0`. | GA release Sprints |
+
+### When to Bump What
+
+| Situation | Before -> After | Rule |
+| :--- | :--- | :--- |
+| **Normal daily PRs (`TASK-XXXXXX`)** | **Do NOT bump** | Never bump `pom.xml` / `package.json` on daily PRs (prevents merge conflicts). Bump only when cutting a release milestone. |
+| **Pre-Alpha foundation / bugfix drop** | `0.0.1` -> `0.0.2` | Bugfix, security hardening, or DevOps/docs checkpoint before Alpha (`PATCH`). |
+| **First internal end-to-end MVP test cut** | `0.0.x` -> `0.1.0-alpha.1` | Core Voice-Visual Sync happy path works internally (`MINOR` + `-alpha.1`). |
+| **New fix or slice inside Alpha/Beta/RC** | `-alpha.1` -> `-alpha.2` | Increment only the `.1 -> .2` counter for each test build in that stage. |
+| **Promoting Alpha -> Beta -> RC -> GA** | `0.1.0-alpha.N` -> `0.2.0-beta.1` -> `1.0.0-rc.1` -> `1.0.0` | Bump only when all exit criteria for the next stage are verified. |
+| **Post-V1 releases** | `1.0.0` -> `1.0.1` / `1.1.0` / `2.0.0` | Patch for fixes, Minor for backward-compatible features, Major for breaking API/contract changes. |
+
+### Where Versions & Release Scope Live
+- **Sprint & `RM` docs:** Track `> **Target Release:** ...` inside `sprint.md` and `roadmap-item.md` under `docs/planning/`.
+- **Code manifests & Git:** Updated together during a release cut in `backend/pom.xml`, `frontend/package.json`, Git tag `vX.Y.Z...`, and GitHub Milestones/Releases (see [`MAINTENANCE_GUIDE.md` §3](./MAINTENANCE_GUIDE.md#cutting-a-release-tagging--version-bumps)).

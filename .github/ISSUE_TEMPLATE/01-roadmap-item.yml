@@ -6,9 +6,9 @@ body:
   - type: input
     id: rm_id
     attributes:
-      label: Roadmap ID
+      label: Roadmap ID & Parent Sprint
       description: Claim next isolated RM-XXXXXX ID from docs/planning/INDEX.md
-      placeholder: RM-000000
+      placeholder: "RM-000001 (Sprint: SPRINT-000001)"
     validations:
       required: true
   - type: textarea
@@ -32,4 +32,4 @@ body:
     id: doc_link
     attributes:
       label: Planning Doc Path
-      placeholder: docs/planning/RM-000000-<slug>/roadmap-item.md
+      placeholder: docs/planning/SPRINT-000001-<slug>/RM-000001-<slug>/roadmap-item.md

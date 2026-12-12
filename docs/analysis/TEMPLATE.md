@@ -1,11 +1,13 @@
 # [ANALYSIS] <Topic / Feature Detail Analysis>
 
 > **Status:** `Draft` | `In Review` | `Approved` | `Superseded`
+> **Target Release:** `0.0.x` | `0.1.0-alpha` | `0.2.0-beta` | `1.0.0-rc` | `1.0.0`
 > **Author:** <Name>
 > **Linked Planning Items:**
-> - Roadmap Item: [RM-XXX](../planning/RM-XXX-<slug>/roadmap-item.md)
-> - Feature: [FEAT-XXX](../planning/RM-XXX-<slug>/FEAT-XXX-<slug>/feature.md)
-> - User Stories: [US-XXX](../planning/RM-XXX-<slug>/FEAT-XXX-<slug>/US-XXX-<slug>/user-story.md)
+> - Sprint: [SPRINT-000000](../planning/SPRINT-000000-<slug>/sprint.md)
+> - Roadmap Item: [RM-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/roadmap-item.md)
+> - Feature: [FEAT-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/FEAT-000000-<slug>/feature.md)
+> - User Stories: [US-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/FEAT-000000-<slug>/US-000000-<slug>/user-story.md)
 
 ---
 

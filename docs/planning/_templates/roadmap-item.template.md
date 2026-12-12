@@ -1,20 +1,23 @@
 # [RM-000000] <Roadmap Item Title>
 
-> **Registry:** Claim the next `RM-XXXXXX` ID from [`docs/planning/INDEX.md`](../INDEX.md) (isolated counter starting at `000000`).
+> **Registry:** Claim the next `RM-XXXXXX` ID from [`docs/planning/INDEX.md`](../../INDEX.md) (isolated counter starting at `000000`).
 > **Status:** `Draft` | `In Review` | `Approved` | `In Progress` | `Done`
+> **Parent Sprint:** [SPRINT-000000: <Sprint Goal>](../sprint.md)
+> **Target Release:** `0.0.x` | `0.1.0-alpha` | `0.2.0-beta` | `1.0.0-rc` | `1.0.0`
 > **Owner:** <Product / Tech Lead>
-> **Target Window:** <e.g., Q1 2027 / Milestone 2>
+> **Target Window:** <e.g., Sprint 01 / Q1 2027>
 
 ---
 
 ## 1. Links & Traceability
+- **Parent Sprint:** [SPRINT-000000](../sprint.md)
 - **Child Features:**
-  - [FEAT-001: <Feature Name>](./FEAT-001-<slug>/feature.md)
-- **Supporting Analysis:** [Detail Analysis](../../analysis/<slug>.md)
-- **Architecture / ADRs:** [Architecture Doc](../../architecture/<slug>.md)
+  - [FEAT-000000: <Feature Name>](./FEAT-000000-<slug>/feature.md)
+- **Supporting Analysis:** [Detail Analysis](../../../analysis/<slug>.md)
+- **Architecture / ADRs:** [Architecture Doc](../../../architecture/<slug>.md)
 - **Diagrams (`/diagram-design`):**
-  - Interactive HTML: [Roadmap Timeline](../../diagrams/rm-xxx-timeline.html)
-  <!-- Optional if exported as image: ![Roadmap Timeline](../../diagrams/rm-xxx-timeline.png) -->
+  - Interactive HTML: [Roadmap Timeline](../../../diagrams/rm-xxx-timeline.html)
+  <!-- Optional if exported as image: ![Roadmap Timeline](../../../diagrams/rm-xxx-timeline.png) -->
 
 ---
 

@@ -39,46 +39,6 @@ app:
   security:
     secret: ${JWT_SECRET_KEY:default_dev_secret_key_reForm_platform_secret_2026_super_secure_256bit}
     expiration-ms: ${EXPIRATION_DURATION:3600000}
-  rate-limiting:
-    limits:
-      ANONYMOUS:
-        capacity: 10
-        refill-tokens: 2
-        refill-seconds: 10
-      FORM_FILLER:
-        capacity: 30
-        refill-tokens: 5
-        refill-seconds: 10
-      FORM_BUILDER:
-        capacity: 60
-        refill-tokens: 10
-        refill-seconds: 10
-      ADMIN:
-        capacity: 120
-        refill-tokens: 20
-        refill-seconds: 10
-
-gemini:
-  api:
-    key: ${GEMINI_API_KEY:MOCK_GEMINI_KEY}
-
-deepgram:
-  api:
-    key: ${DEEPGRAM_API_KEY:DEFAULT_DEEPGRAM_KEY}
-
-cartesia:
-  api:
-    key: ${CARTESIA_API_KEY:DEFAULT_CARTESIA_KEY}
-
-voice:
-  stt:
-    default-strategy: DEEPGRAM_NOVA_3
-    sample-rate: 16000
-    channels: 1
-    utterance-end-ms: 1000
-  tts:
-    default-strategy: CARTESIA_SONIC_3_5
-    default-voice-id: a0e99841-438c-4a64-b679-ae501e7d6091
 
 # =========================================================================
 # SPRINGDOC OPENAPI & SWAGGER UI CONFIGURATION

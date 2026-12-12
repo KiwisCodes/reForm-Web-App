@@ -828,6 +828,9 @@
           "container" : {
             "type" : "boolean"
           },
+          "number" : {
+            "type" : "boolean"
+          },
           "valueNode" : {
             "type" : "boolean"
           },
@@ -873,9 +876,6 @@
             "type" : "boolean"
           },
           "binary" : {
-            "type" : "boolean"
-          },
-          "number" : {
             "type" : "boolean"
           },
           "empty" : {
@@ -1082,10 +1082,10 @@
       "SortObject" : {
         "type" : "object",
         "properties" : {
-          "sorted" : {
+          "unsorted" : {
             "type" : "boolean"
           },
-          "unsorted" : {
+          "sorted" : {
             "type" : "boolean"
           },
           "empty" : {

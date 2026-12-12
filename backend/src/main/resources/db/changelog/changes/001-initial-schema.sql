@@ -83,3 +83,10 @@ CREATE TABLE submission (
     transcript JSONB,
     CONSTRAINT pk_submission PRIMARY KEY (id)
 );
+
+--rollback DROP TABLE IF EXISTS submission;
+--rollback DROP TABLE IF EXISTS form_ai_agent_profiles;
+--rollback DROP TABLE IF EXISTS forms;
+--rollback DROP TABLE IF EXISTS workspace_members;
+--rollback DROP TABLE IF EXISTS workspaces;
+--rollback DROP TABLE IF EXISTS users;

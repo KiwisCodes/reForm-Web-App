@@ -1,0 +1,34 @@
+name: Sprint (SPRINT-XXXXXX)
+description: 1–2 week timebox containing focused Roadmap Items (claim ID from docs/planning/INDEX.md)
+title: "SPRINT-000000: "
+labels: ["sprint"]
+body:
+  - type: input
+    id: sprint_id
+    attributes:
+      label: Sprint ID & Timebox
+      description: Claim next isolated SPRINT-XXXXXX ID from docs/planning/INDEX.md
+      placeholder: "SPRINT-000001 (YYYY-MM-DD -> YYYY-MM-DD)"
+    validations:
+      required: true
+  - type: input
+    id: target_release
+    attributes:
+      label: Target Release
+      placeholder: "0.1.0-alpha.1 | 0.2.0-beta.1 | 1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Sprint Goal & Included Roadmap Items (RM-XXXXXX)
+      placeholder: |
+        - Goal: ...
+        - RM-000001: ...
+    validations:
+      required: true
+  - type: input
+    id: doc_link
+    attributes:
+      label: Planning Doc Path
+      placeholder: docs/planning/SPRINT-000001-<slug>/sprint.md
