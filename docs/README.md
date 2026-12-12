@@ -17,7 +17,7 @@ docs/
 ├── MAINTENANCE_GUIDE.md                       # Pre-flight setup checklist & troubleshooting
 ├── PROGRAMMING_GUIDELINES.md                  # Developer handbook (clean code, branching, testing)
 ├── planning/
-│   ├── README.md                              # Sprint -> RM -> Feature -> User Story -> Task guide
+│   ├── README.md                              # Sprint -> RM -> Feature -> User Story -> Task docs & GitHub Project guide
 │   ├── INDEX.md                               # Isolated 6-digit counters (SPRINT, RM, FEAT, US, TASK from 000000)
 │   ├── _templates/
 │   │   ├── sprint.template.md

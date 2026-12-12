@@ -16,6 +16,8 @@
   - [TASK-000003: Format openapi.json & Document GitHub Project/CI Workflows](./tasks/TASK-000003-openapi-format-and-github-docs.md)
   - [TASK-000004: Simplify ci.yml & Disable Ruleset Temporarily](./tasks/TASK-000004-simplify-ci-workflow.md)
   - [TASK-000005: Local & CI Branch-Name Enforcement & Roadmap Label Fix](./tasks/TASK-000005-branch-name-enforcement.md)
+  - [TASK-000006: Clean Up Unplanned Modules, Add Rollbacks, & Prepare SPRINT-000001 Plan](./tasks/TASK-000006-cleanup-sprint-hierarchy-and-sprint1-plan.md)
+  - [TASK-000007: Fix GitHub Project Hierarchy & Document Planning + GitHub Project Workflows](./tasks/TASK-000007-fix-github-project-hierarchy-and-docs.md)
 - **API Contract:** [OpenAPI](../../../../../architecture/openapi.json)
 
 ---

@@ -567,20 +567,22 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 
 | Term | What It Means in `reForm` |
 | :--- | :--- |
-| **Issue** | A tracked unit of work in the repo (**Issues** tab) with a permanent number (`#7`, `#8`), title, structured fields from `.github/ISSUE_TEMPLATE/`, labels, and assignee. |
-| **GitHub Project (`reForm Delivery Plan`)** | Project #1 linked to `KiwisCodes/reForm-Web-App`. Groups Issues and PRs onto a shared **Board / Table / Roadmap** with `Status` (`Todo`, `In Progress`, `In Review`, `Done`), `Parent issue`, and `Sub-issues progress`. |
-| **Label** | Category tag on an Issue (`roadmap-item`, `feature`, `user-story`, `task`, `bug`) used for filtering and triage. |
+| **Issue** | A tracked unit of work in the repo (**Issues** tab) with a permanent number (`#7`, `#8`), title, structured fields from `.github/ISSUE_TEMPLATE/`, labels (`sprint`, `roadmap-item`, `feature`, `user-story`, `task`), and assignee. |
+| **GitHub Project (`reForm Delivery Plan`)** | Project #1 linked to `KiwisCodes/reForm-Web-App`. Groups planning Issues into a clean **5-level hierarchy** (`Sprint -> Roadmap Item -> Feature -> User Story -> Task`) across **Table (`View 1`) / Roadmap (`View 3`) / Board (`View 4`)** with `Status` (`Todo`, `In Progress`, `Done`), `Sprint`, `Parent issue`, and `Sub-issues progress`. |
+| **Label** | Category tag on an Issue (`sprint`, `roadmap-item`, `feature`, `user-story`, `task`, `bug`) used for filtering and triage. |
 | **Pull Request (PR)** | A merge proposal from your `<type>/TASK-XXXXXX-<slug>` branch into `main`. Runs automated CI checks and hosts line-by-line code review before merge. |
 | **Draft PR** | An early PR opened while work is still in progress (`gh pr create --draft`) to share work-in-progress diffs or check CI early without being ready to merge. |
-| **Closing Keyword** | Writing `Closes #12` or `Fixes #12` in a PR description tells GitHub to automatically close Issue `#12` as soon as that PR merges into `main`. |
+| **Closing Keyword** | Writing `Closes #12` or `Fixes #12` in a PR description tells GitHub to automatically close Issue `#12` on merge and display the PR in the Issue's **`Linked pull requests`** column — so **never** add PRs as separate rows in Project #1. |
 | **Workflow & Jobs (`.github/workflows/ci.yml`)** | Automated GitHub Actions pipeline triggered on `push` to `main`, `pull_request`, or manual `workflow_dispatch`. Runs two parallel jobs (`Backend` and `Frontend`), using `concurrency` to cancel stale runs when new commits are pushed. |
 | **Check Run** | The pass/fail result reported by each CI job on a commit or PR (`Backend (Spring Boot + Modulith + Liquibase)` and `Frontend (Angular 21 Typecheck, Lint, Test, Build)`). |
 | **Branch Ruleset (`Protect main branch`)** | Server-side protection on `main`: blocks deletion and force-pushes, requires a PR, requires the branch to be up-to-date with `main`, and blocks merging unless both CI checks pass. |
 
 ### Developer Day-to-Day Workflow (End-to-End)
 
-1. **Pick or create an Issue:**
-   - Check Project #1 (**reForm Delivery Plan**) under `Todo`, or create an Issue using [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/) and add it to **reForm Delivery Plan**.
+*(For the full step-by-step guide on writing `SPRINT -> RM -> FEAT -> US -> TASK` docs and managing Project #1 via **GitHub Web UI** or **`gh` CLI**, see [`docs/planning/README.md`](./planning/README.md).)*
+
+1. **Pick or create an Issue (Never Leave Orphan Tasks):**
+   - Check Project #1 (**reForm Delivery Plan**) under `Todo`, or create a `TASK-XXXXXX` Issue using [`.github/ISSUE_TEMPLATE/04-task.yml`](../.github/ISSUE_TEMPLATE/04-task.yml), link its **Parent** (`US-XXXXXX`) via Sub-issues, add it to **reForm Delivery Plan**, and set `Sprint`.
    - Claim your 6-digit `TASK-XXXXXX` ID in [`docs/planning/INDEX.md`](./planning/INDEX.md) and move the Project card to **`In Progress`**.
 2. **Branch cleanly from fresh `main`:**
    ```bash
@@ -596,20 +598,20 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
    git push -u origin feature/TASK-000004-add-voice-timeout
    gh pr create --base main --title "TASK-000004: Add voice timeout" --body "Closes #<issue-number>"
    ```
-   - Link the PR to **reForm Delivery Plan** (or `Closes #<issue>` links it to the tracked Issue) and move status to **`In Review`**.
+   - `Closes #<issue>` links the PR automatically in the Task's **`Linked pull requests`** column — **do NOT add the PR itself as a separate Project row** (keeps the 5-level tree clean).
 5. **Watch CI & handle review:**
    - Run `gh pr checks --watch` (or check the bottom of the PR on GitHub).
    - If a check fails, inspect with `gh run view <run-id> --log-failed` (or click **Details** on the failed check), fix locally, and push another commit to the same branch (`concurrency` cancels the old run automatically).
 6. **Squash-merge & clean up:**
-   - Once CI is green and reviews pass, **Squash and merge** -> delete the remote branch -> GitHub automatically closes the linked Issue -> locally run `git switch main && git pull --ff-only && git branch -d <branch>`.
+   - Once CI is green and reviews pass, **Squash and merge** -> delete the remote branch -> GitHub automatically closes the linked Issue (`Done`) -> locally run `git switch main && git pull --ff-only && git branch -d <branch>`.
 
 ### Team Lead / Tech Lead Workflow
 
 1. **Sprint -> Roadmap -> Feature -> Story Decomposition:**
-   - Plan each Sprint (`SPRINT-XXXXXX`), create 1-aspect `RM-XXXXXX` and `FEAT-XXXXXX` Issues using `.github/ISSUE_TEMPLATE/`, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link child Stories/Tasks via GitHub **Sub-issues** (`Parent issue`).
-   - Run Three Amigos refinement on every User Story so its **Description**, **Functional & Non-Functional AC tables**, and **How to Test** column are filled before moving it to **`Ready`** (see [`docs/planning/README.md`](./planning/README.md)).
+   - Plan each Sprint (`SPRINT-XXXXXX`), create 1-aspect `RM-XXXXXX`, `FEAT-XXXXXX`, and `US-XXXXXX` docs + Issues using `.github/ISSUE_TEMPLATE/`, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link every child via GitHub **Sub-issues** (`Parent issue`) so Project #1 displays clean collapsible trees (`SPRINT -> RM -> FEAT -> US -> TASK`).
+   - Run Three Amigos refinement on every User Story so its **Description**, **Functional & Non-Functional AC tables**, and **How to Test** column are filled before moving it to **`Todo`** / Ready (see [`docs/planning/README.md`](./planning/README.md)).
 2. **Board Triage & Project Automation:**
-   - Use **reForm Delivery Plan** Board/Table views during planning/standups to monitor `Todo` / `In Progress` / `In Review` WIP limits and unblock stalled PRs.
+   - Use **reForm Delivery Plan** Table (`View 1`), Roadmap (`View 3`), and Board (`View 4`) during planning/standups to inspect `Sub-issues progress`, monitor `Todo` / `In Progress` WIP, and remove any stray standalone PR rows.
    - Keep built-in Project **Workflows** enabled (auto-set status to `Done` when an Issue closes or PR merges).
 3. **Code Review & Quality Gate Governance:**
    - Review PRs against the checklist below (`ModuleArchitectureTests`, Liquibase forward-only SQL, `@Profile("mock")` parity, `@PreAuthorize`, `workspaceId` scoping, frontend strict types/a11y).
@@ -620,7 +622,9 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 | Goal | Command |
 | :--- | :--- |
 | Create task issue & add to Project #1 | `gh issue create --label task` -> `gh project item-add 1 --owner KiwisCodes --url <issue-url>` |
-| Open PR for current branch | `gh pr create --base main --fill` |
+| Link child issue under parent (Sub-issue) | `cid=$(gh api repos/KiwisCodes/reForm-Web-App/issues/<child> --jq '.id') && gh api --method POST repos/KiwisCodes/reForm-Web-App/issues/<parent>/sub_issues -F sub_issue_id=$cid` |
+| Update Project item `Status` / `Sprint` | `gh project item-edit --project-id PVT_kwHOCEa5Kc4BvidA --id <item-id> --field-id <field-id> --single-select-option-id <opt-id>` |
+| Open PR for current branch | `gh pr create --base main --title "TASK-XXXXXX: ..." --body "Closes #<issue>"` |
 | Watch PR CI checks live | `gh pr checks --watch` |
 | Inspect failed CI logs | `gh run list --limit 5` -> `gh run view <run-id> --log-failed` |
 | Squash-merge green PR & clean branch | `gh pr merge --squash --delete-branch` |
