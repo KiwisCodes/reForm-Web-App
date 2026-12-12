@@ -198,6 +198,10 @@ Always claim your ID from [`docs/planning/INDEX.md`](./planning/INDEX.md) (6-dig
 | **`chore/`** | Dependencies, CI, scripts, tooling | `chore/TASK-000006-bump-modulith-2.1` |
 | **`test/`** | Adding missing unit/integration/E2E coverage | `test/TASK-000007-submission-edge-cases` |
 
+> **Automatic Branch-Name Enforcement:**
+> - **Local:** Run `git config core.hooksPath .githooks` once per clone so [`.githooks/pre-push`](../.githooks/pre-push) rejects non-matching branches (e.g., `fix/...`) before `git push`.
+> - **GitHub PR Gate:** Once `pull_request` is active in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), the **`Branch Name Convention`** job validates PR branch names server-side too.
+
 ### Commit Message Standard
 
 Every commit message has **two parts**: a 1-line header with the task number, and a short bulleted body listing the changes.

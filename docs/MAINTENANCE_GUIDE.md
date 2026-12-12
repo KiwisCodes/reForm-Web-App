@@ -39,8 +39,12 @@ Our team develops and ships with **IntelliJ IDEA**, **Git + GitHub**, **GitHub A
    gh auth setup-git
    gh auth status
    ```
-3. Always pull `main` cleanly (`git switch main && git pull --ff-only`) and create a `TASK-XXXXXX` branch before making changes (see [`PROGRAMMING_GUIDELINES.md` §7](./PROGRAMMING_GUIDELINES.md)).
-4. `main` is protected by a GitHub Ruleset (**Protect main branch**): all changes must go through a Pull Request and pass **GitHub Actions** CI checks before merge.
+3. Enable the shared Git branch-name hook once per clone (blocks pushes from badly named branches like `fix/...`):
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+4. Always pull `main` cleanly (`git switch main && git pull --ff-only`) and create a `TASK-XXXXXX` branch before making changes (see [`PROGRAMMING_GUIDELINES.md` §7](./PROGRAMMING_GUIDELINES.md)).
+5. When **Protect main branch** is enabled in GitHub Rulesets, all changes go through a Pull Request and pass **GitHub Actions** CI checks before merge.
 
 ---
 
@@ -164,10 +168,11 @@ cd backend
 This boots the backend in `mock` profile on port `18080`, generates `docs/architecture/openapi.json`, and stops cleanly. **Never hand-edit `openapi.json`.**
 
 ### CI/CD Maintenance (GitHub, Projects & Rulesets)
-- **CI Workflow (`.github/workflows/ci.yml`):** Triggers on `push` to `main`, `pull_request` to `main`, and manual `workflow_dispatch`. Uses `concurrency` (`cancel-in-progress: true`) per branch/PR so pushing a new commit cancels stale in-flight runs automatically:
+- **CI Workflow (`.github/workflows/ci.yml`):** Currently runs on manual `workflow_dispatch` (with `push` / `pull_request` triggers ready to uncomment when enabling automatic PR CI):
+  - **Branch Name Gate (`Branch Name Convention`):** Runs on `pull_request` to enforce `<prefix>/TASK-XXXXXX-<short-kebab-name>`.
   - **Backend (`Backend (Spring Boot + Modulith + Liquibase)`):** Postgres 15 & Redis 7 service containers + `./mvnw test` (`ModuleArchitectureTests`, `MockProfileContextTests`, Liquibase + `ddl-auto: validate`) under `mock` profile (zero secrets needed).
-  - **Frontend (`Frontend (Angular 21 Typecheck, Lint, Test, Build)`):** Node 22 + `npm ci && npm run typecheck && npm run lint && npm test && npm run build`.
-- **`main` Branch Ruleset (`Protect main branch`):** Configured in **Settings -> Rules -> Rulesets** to block branch deletions and force-pushes, require a Pull Request, require the branch to be up-to-date with `main`, and require both CI checks above to pass.
+  - **Frontend (`Frontend (Angular 21 Typecheck, Lint, Test, Build)`):** Node 22 + `npm ci`, `typecheck`, `lint`, `test`, and `build`.
+- **`main` Branch Ruleset (`Protect main branch`):** Saved in **Settings -> Rules -> Rulesets** (can be toggled between **Disabled** and **Active**) to block deletions/force-pushes, require a Pull Request, require the branch to be up-to-date with `main`, and require the CI checks above to pass.
 - **GitHub Project Maintenance (`reForm Delivery Plan`):** Team Leads configure built-in board automations (**Project `...` -> Workflows**) so closed Issues and merged PRs move automatically to **Done**, and verify new team members have repository + project write access.
 - **Workflow / Check Renames:** If you ever rename a job in `.github/workflows/ci.yml`, Team Leads must also update the required check name inside **Settings -> Rules -> Rulesets -> Protect main branch** (otherwise PRs will wait forever on the old check name).
 

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Enforces docs/PROGRAMMING_GUIDELINES.md branch naming before git push leaves your machine.
+# Enable once per clone: git config core.hooksPath .githooks
+
+PATTERN='^(feature|bugfix|hotfix|refactor|docs|chore|test)/TASK-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*$'
+ZERO_SHA='0000000000000000000000000000000000000000'
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Skip branch deletions
+  if [[ "$local_sha" == "$ZERO_SHA" || "$local_ref" == "(delete)" ]]; then
+    continue
+  fi
+
+  # Check only branch refs (skip tags)
+  if [[ "$local_ref" != refs/heads/* ]]; then
+    continue
+  fi
+
+  branch="${local_ref#refs/heads/}"
+
+  # Allow main itself (protected on GitHub via Ruleset)
+  if [[ "$branch" == "main" ]]; then
+    continue
+  fi
+
+  if [[ ! "$branch" =~ $PATTERN ]]; then
+    echo "ERROR: Branch name '$branch' does not follow the required convention." >&2
+    echo "" >&2
+    echo "Expected: <prefix>/TASK-XXXXXX-<short-kebab-name>" >&2
+    echo "Allowed prefixes: feature | bugfix | hotfix | refactor | docs | chore | test" >&2
+    echo "Examples:" >&2
+    echo "  feature/TASK-000005-voice-timeout" >&2
+    echo "  bugfix/TASK-000006-fix-draft-validation" >&2
+    echo "" >&2
+    echo "Rename your current branch with:" >&2
+    echo "  git branch -m <prefix>/TASK-XXXXXX-<short-kebab-name>" >&2
+    exit 1
+  fi
+done
+
+exit 0

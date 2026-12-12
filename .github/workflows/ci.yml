@@ -16,7 +16,30 @@ on:
 # "jobs:" are independent virtual machines that run in parallel.
 jobs:
   # ---------------------------------------------------------------------------
-  # Job 1: Backend (Java 21 + Spring Boot)
+  # Job 1: Branch Name Check (runs on Pull Requests once pull_request is enabled)
+  # Rejects PRs whose branch does not match <prefix>/TASK-XXXXXX-<kebab-name>
+  # ---------------------------------------------------------------------------
+  branch-name:
+    name: Branch Name Convention
+    # "if:" skips this job when triggered manually without a Pull Request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate PR branch name
+        env:
+          # github.head_ref is the source branch name of the Pull Request
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          PATTERN='^(feature|bugfix|hotfix|refactor|docs|chore|test)/TASK-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*$'
+          if [[ ! "$BRANCH_NAME" =~ $PATTERN ]]; then
+            echo "::error::Branch '$BRANCH_NAME' must match <prefix>/TASK-XXXXXX-<short-kebab-name> (prefixes: feature, bugfix, hotfix, refactor, docs, chore, test)"
+            exit 1
+          fi
+          echo "Branch name OK: $BRANCH_NAME"
+
+  # ---------------------------------------------------------------------------
+  # Job 2: Backend (Java 21 + Spring Boot)
   # Note: Keep this job's "name:" matching the Ruleset check name if you re-enable
   # "Protect main branch" later.
   # ---------------------------------------------------------------------------
@@ -62,7 +85,7 @@ jobs:
         run: ./mvnw test
 
   # ---------------------------------------------------------------------------
-  # Job 2: Frontend (Angular 21)
+  # Job 3: Frontend (Angular 21)
   # ---------------------------------------------------------------------------
   frontend:
     name: Frontend (Angular 21 Typecheck, Lint, Test, Build)

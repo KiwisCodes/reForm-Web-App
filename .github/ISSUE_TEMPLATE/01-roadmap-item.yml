@@ -1,7 +1,7 @@
 name: Roadmap Item (RM-XXXXXX)
 description: Broadest product/engineering initiative (claim ID from docs/planning/INDEX.md)
 title: "RM-000000: "
-labels: ["roadmap"]
+labels: ["roadmap-item"]
 body:
   - type: input
     id: rm_id
