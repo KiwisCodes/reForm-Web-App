@@ -19,7 +19,7 @@ Single source of truth for all sequential planning identifiers.
 | **Roadmap Item (`RM`)** | `RM-000000` | `RM-000000` |
 | **Feature (`FEAT`)** | `FEAT-000000` | `FEAT-000000` |
 | **User Story (`US`)** | `US-000000` | `US-000000` |
-| **Task (`TASK`)** | `TASK-000000` | `TASK-000004` |
+| **Task (`TASK`)** | `TASK-000000` | `TASK-000005` |
 
 ---
 
@@ -55,3 +55,4 @@ Single source of truth for all sequential planning identifiers.
 | `TASK-000001` | — *(DevOps/Docs)* | Configure GitHub Actions CI, issue templates, & refined User Story AC tables | `Done` | [Issue #7](https://github.com/KiwisCodes/reForm-Web-App/issues/7) |
 | `TASK-000002` | — *(Bugfix/Test)* | Unwrap `functionDeclarations` in `SessionContextServiceToolDeclarationTest` | `Done` | [Issue #8](https://github.com/KiwisCodes/reForm-Web-App/issues/8) |
 | `TASK-000003` | — *(Chore/Docs)* | Pretty-print `openapi.json` & document GitHub Project/CI workflows | `Done` | [Issue #10](https://github.com/KiwisCodes/reForm-Web-App/issues/10) |
+| `TASK-000004` | — *(Chore/CI)* | Simplify `.github/workflows/ci.yml` with comments & disable ruleset temporarily | `Done` | Direct push to `main` |
