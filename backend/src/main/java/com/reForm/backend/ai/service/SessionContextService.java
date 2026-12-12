@@ -1,16 +1,15 @@
 package com.reForm.backend.ai.service;
 
+import com.reForm.backend.ai.domain.AiSessionRole;
 import com.reForm.backend.ai.domain.SessionStateMemento;
 import com.reForm.backend.ai.domain.SessionStateRecoveryResult;
 import com.reForm.backend.ai.domain.TranscriptTurn;
 import com.reForm.backend.ai.port.IAiModelProviderStrategy;
 import com.reForm.backend.ai.strategy.block.BlockExecutionRegistry;
 import com.reForm.backend.ai.strategy.block.IBlockExecutionStrategy;
-import com.reForm.backend.form.entity.FormAiAgentProfile;
-import com.reForm.backend.form.entity.block.AbstractBlock;
-import com.reForm.backend.form.entity.block.conversationalBlock.ConversationalBlock;
-import com.reForm.backend.form.repository.FormAiAgentProfileRepository;
-import com.reForm.backend.user.entity.Role;
+import com.reForm.backend.form.dto.FormActiveBlockDto;
+import com.reForm.backend.form.dto.FormAiProfileDto;
+import com.reForm.backend.form.port.IFormAiPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -53,41 +52,28 @@ import java.util.UUID;
 public class SessionContextService {
 
     private final List<IAiModelProviderStrategy> modelStrategies;
-    private final FormAiAgentProfileRepository profileRepository;
+    private final IFormAiPort formAiPort;
     private final BlockExecutionRegistry blockExecutionRegistry;
 
     /**
      * Overloaded helper method for 3-parameter calls.
      */
-    public Map<String, Object> buildSetupContext(String userId, Role role, String requestedModelKey) {
+    public Map<String, Object> buildSetupContext(String userId, AiSessionRole role, String requestedModelKey) {
         return buildSetupContext(userId, role, null, requestedModelKey);
     }
 
-    /**
-     * Constructs the setup configuration payload map for Google BidiGenerateContentSetup.
-     * 
-     * @param userId Connected user ID
-     * @param role User security role (FORM_BUILDER vs FORM_FILLER)
-     * @param formId Target form UUID
-     * @param requestedModelKey Model key selected in UI (e.g. "GEMINI_3_1_LIVE")
-     * @return Map structure representing Google's BidiGenerateContentSetup JSON payload
-     */
-    public Map<String, Object> buildSetupContext(String userId, Role role, String formId, String requestedModelKey) {
+    public Map<String, Object> buildSetupContext(String userId, AiSessionRole role, String formId, String requestedModelKey) {
         return buildSetupContext(userId, role, formId, requestedModelKey, null);
     }
 
-    /**
-     * Constructs rehydrated setup context for a RECONNECTED session.
-     * Injects previous dialogue turns, answered fields, and resumption directives.
-     */
     public Map<String, Object> buildReconnectionSetupContext(SessionStateRecoveryResult recoveryResult) {
         if (recoveryResult == null || recoveryResult.memento() == null) {
             log.warn("Recovery result or memento is null. Falling back to default setup context.");
-            return buildSetupContext("unknown", Role.FORM_FILLER, "GEMINI_3_1_LIVE");
+            return buildSetupContext("unknown", AiSessionRole.FORM_FILLER, "GEMINI_3_1_LIVE");
         }
 
         SessionStateMemento memento = recoveryResult.memento();
-        Role role = memento.role() != null ? Role.valueOf(memento.role()) : Role.FORM_FILLER;
+        AiSessionRole role = AiSessionRole.fromString(memento.role());
 
         Map<String, Object> setupMap = buildSetupContext(
             memento.userId(),
@@ -140,17 +126,17 @@ public class SessionContextService {
         return setupMap;
     }
 
-    public Map<String, Object> buildSetupContext(String userId, Role role, String formId, String requestedModelKey, AbstractBlock activeBlock) {
-        log.info("Building setup context for userId: {}, role: {}, formId: {}, modelKey: {}, activeBlock: {}", userId, role, formId, requestedModelKey, activeBlock != null ? activeBlock.getId() : "null");
+    public Map<String, Object> buildSetupContext(String userId, AiSessionRole role, String formId, String requestedModelKey, FormActiveBlockDto activeBlock) {
+        log.info("Building setup context for userId: {}, role: {}, formId: {}, modelKey: {}, activeBlock: {}", userId, role, formId, requestedModelKey, activeBlock != null ? activeBlock.id() : "null");
 
-        // Step 1: Query form agent profile from DB if formId is present
-        FormAiAgentProfile profile = null;
+        // Step 1: Query form agent profile via form module port if formId is present
+        FormAiProfileDto profile = null;
         if (formId != null && !formId.isBlank()) {
             try {
-                profile = profileRepository.findByFormId(UUID.fromString(formId)).orElse(null);
+                profile = formAiPort.findAgentProfile(UUID.fromString(formId)).orElse(null);
                 if (profile != null) {
-                    log.info("✅ [POSTGRESQL DB PROMPT LOADED]: Found FormAiAgentProfile for formId: {}. Voice: {}, ModelKey: {}", 
-                             formId, profile.getVoiceName(), profile.getModelKey());
+                    log.info("✅ [POSTGRESQL DB PROMPT LOADED]: Found FormAiAgentProfile for formId: {}. Voice: {}, ModelKey: {}",
+                             formId, profile.voiceName(), profile.modelKey());
                 } else {
                     log.info("ℹ️ [DB PROMPT NOT FOUND]: No FormAiAgentProfile found for formId: {}. Using baseline prompt.", formId);
                 }
@@ -160,8 +146,8 @@ public class SessionContextService {
         }
 
         // Step 2: Resolve requested model strategy dynamically
-        String activeModelKey = (profile != null && profile.getModelKey() != null) 
-                ? profile.getModelKey() 
+        String activeModelKey = (profile != null && profile.modelKey() != null)
+                ? profile.modelKey()
                 : requestedModelKey;
         
         IAiModelProviderStrategy strategy = resolveModelStrategy(activeModelKey);
@@ -188,10 +174,10 @@ public class SessionContextService {
         // Step 6: Resolve Voice Cascade (Level 3 Block Voice > Level 2 Profile Voice > Level 1 Baseline)
         String voiceName = null;
         if (activeBlock != null) {
-            voiceName = blockExecutionRegistry.resolve(activeBlock.getType()).resolveVoiceName(activeBlock);
+            voiceName = blockExecutionRegistry.resolve(activeBlock.blockType()).resolveVoiceName(activeBlock);
         }
-        if (voiceName == null && profile != null && profile.getVoiceName() != null && !profile.getVoiceName().isBlank()) {
-            voiceName = profile.getVoiceName();
+        if (voiceName == null && profile != null && profile.voiceName() != null && !profile.voiceName().isBlank()) {
+            voiceName = profile.voiceName();
         }
 
         if (voiceName != null && !voiceName.isBlank()) {
@@ -202,8 +188,8 @@ public class SessionContextService {
             ));
         }
 
-        if (profile != null && profile.getTemperature() != null) {
-            finalGenConfig.put("temperature", profile.getTemperature());
+        if (profile != null && profile.temperature() != null) {
+            finalGenConfig.put("temperature", profile.temperature());
         }
 
         setupMap.put("generationConfig", finalGenConfig);
@@ -233,36 +219,27 @@ public class SessionContextService {
      * Priority 2: FormAiAgentProfile level baseline template from DB (configured by Form Builder / Mode 2)
      * Priority 3: Production Role-based baseline template fallback
      */
-    public String compileSystemInstruction(Role role, FormAiAgentProfile profile, ConversationalBlock activeBlock) {
-        return compileSystemInstruction(role, profile, (AbstractBlock) activeBlock);
-    }
-
-    /**
-     * Compiles persona system instructions using 3-Level Cascade + SOLID Strategy Pattern:
-     * Priority 1 (Level 3): Active block level persona/prompt override & strategy goal compilation
-     * Priority 2 (Level 2): FormAiAgentProfile level baseline template from DB (configured by Form Builder / Mode 2)
-     * Priority 3 (Level 1): Production Role-based baseline template fallback
-     */
-    public String compileSystemInstruction(Role role, FormAiAgentProfile profile, AbstractBlock activeBlock) {
+    public String compileSystemInstruction(AiSessionRole role, FormAiProfileDto profile, FormActiveBlockDto activeBlock) {
         String nl = System.lineSeparator();
         String basePrompt = null;
 
         // Level 3 / Priority 1: Active Block level override
-        if (activeBlock instanceof ConversationalBlock convBlock && convBlock.getPersona() != null && !convBlock.getPersona().isBlank()) {
-            basePrompt = convBlock.getPersona();
-            if (convBlock.getPrompt() != null && !convBlock.getPrompt().isBlank()) {
-                basePrompt += nl + nl + "TARGET QUESTIONS & GOALS:" + nl + convBlock.getPrompt();
+        if (activeBlock != null && "CONVERSATIONAL".equalsIgnoreCase(activeBlock.blockType())
+                && activeBlock.persona() != null && !activeBlock.persona().isBlank()) {
+            basePrompt = activeBlock.persona();
+            if (activeBlock.prompt() != null && !activeBlock.prompt().isBlank()) {
+                basePrompt += nl + nl + "TARGET QUESTIONS & GOALS:" + nl + activeBlock.prompt();
             }
         }
 
         // Level 2 / Priority 2: FormAiAgentProfile default template from DB
-        if (basePrompt == null && profile != null && profile.getSystemPromptTemplate() != null && !profile.getSystemPromptTemplate().isBlank()) {
-            basePrompt = profile.getSystemPromptTemplate();
+        if (basePrompt == null && profile != null && profile.systemPromptTemplate() != null && !profile.systemPromptTemplate().isBlank()) {
+            basePrompt = profile.systemPromptTemplate();
         }
 
         // Level 1 / Priority 3: Role-based baseline fallbacks
         if (basePrompt == null) {
-            if (role == Role.FORM_BUILDER) {
+            if (role == AiSessionRole.FORM_BUILDER) {
                 basePrompt = "[ROLE & PERSONA]" + nl +
                        "You are an expert AI Form Architect Co-Pilot assisting a Form Creator in real time over voice." + nl + nl +
                        "[CAPABILITIES & TOOL CALLING]" + nl +
@@ -302,7 +279,7 @@ public class SessionContextService {
 
         // Delegate goal section compilation to BlockExecutionRegistry (Strategy Pattern)
         if (activeBlock != null) {
-            IBlockExecutionStrategy strategy = blockExecutionRegistry.resolve(activeBlock.getType());
+            IBlockExecutionStrategy strategy = blockExecutionRegistry.resolve(activeBlock.blockType());
             String goalSection = strategy.compileGoalSection(activeBlock);
             if (goalSection != null && !goalSection.isBlank()) {
                 basePrompt += nl + nl + goalSection;
@@ -331,11 +308,11 @@ public class SessionContextService {
      * @param hasAudioCapability Whether the session supports audio (Mode 3/4 voice sessions)
      * @return List of tool declaration maps for Gemini setup payload
      */
-    public List<Map<String, Object>> buildToolDeclarations(Role role, boolean hasDocuments, boolean hasAudioCapability) {
+    public List<Map<String, Object>> buildToolDeclarations(AiSessionRole role, boolean hasDocuments, boolean hasAudioCapability) {
         return buildToolDeclarations(role, hasDocuments, hasAudioCapability, null);
     }
 
-    public List<Map<String, Object>> buildToolDeclarations(Role role, boolean hasDocuments, boolean hasAudioCapability, AbstractBlock activeBlock) {
+    public List<Map<String, Object>> buildToolDeclarations(AiSessionRole role, boolean hasDocuments, boolean hasAudioCapability, FormActiveBlockDto activeBlock) {
         List<Map<String, Object>> functionDeclarations = new ArrayList<>();
 
         // ═══════════════════════════════════════════════════════════════════════════
@@ -400,7 +377,7 @@ public class SessionContextService {
         // SECTION B: FORM BUILDER TOOLS (Mode 2 Text Co-Builder / Mode 4 Voice Co-Builder)
         // ═══════════════════════════════════════════════════════════════════════════
 
-        if (role == Role.FORM_BUILDER) {
+        if (role == AiSessionRole.FORM_BUILDER) {
 
             // Tool 3: modifyFormLayout
             // WHY: The core tool that lets Form Builders verbally create forms. Without this,
@@ -525,7 +502,7 @@ public class SessionContextService {
         // SECTION C: FORM FILLER TOOLS (Mode 2 Text / Mode 3 Cascaded / Mode 4 Live)
         // ═══════════════════════════════════════════════════════════════════════════
 
-        if (role == Role.FORM_FILLER) {
+        if (role == AiSessionRole.FORM_FILLER) {
 
             // Tool 6: saveFieldResponse
             // WHY: When a Form Filler answers a question, that answer must be persisted to the
@@ -861,7 +838,7 @@ public class SessionContextService {
 
         // Apply active block tool whitelist filtering via Strategy Pattern
         if (activeBlock != null) {
-            IBlockExecutionStrategy strategy = blockExecutionRegistry.resolve(activeBlock.getType());
+            IBlockExecutionStrategy strategy = blockExecutionRegistry.resolve(activeBlock.blockType());
             result = strategy.filterAllowedTools(activeBlock, result);
         }
 

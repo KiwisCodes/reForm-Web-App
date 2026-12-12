@@ -1,7 +1,7 @@
 package com.reForm.backend.user.controller;
 
 
-import com.reForm.backend.auth.service.CustomerUserDetails;
+import com.reForm.backend.core.security.AuthenticatedUser;
 import com.reForm.backend.user.dto.*;
 import com.reForm.backend.user.port.IWorkspaceService;
 import jakarta.validation.Valid;
@@ -41,11 +41,11 @@ public class    WorkspaceController {
     @PostMapping
 //    @PreAuthorize("workspaceSecurity.isOwner()")
     public ResponseEntity<WorkspaceResponseDto> createWorkspace(
-            @AuthenticationPrincipal CustomerUserDetails customerUserDetails,
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
             @RequestBody @Valid WorkspaceCreateRequestDto workspaceCreateRequestDto
     ) {
         log.info("POST request create workspace: {}", workspaceCreateRequestDto);
-        WorkspaceResponseDto workspaceResponseDto = workspaceService.createWorkspace(customerUserDetails.getId(), workspaceCreateRequestDto);
+        WorkspaceResponseDto workspaceResponseDto = workspaceService.createWorkspace(currentUser.getId(), workspaceCreateRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(workspaceResponseDto);
     }
 

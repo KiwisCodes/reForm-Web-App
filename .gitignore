@@ -2,7 +2,7 @@
 # System & OS Files
 # =========================================================================
 .DS_Store
-.DS_Store?
+**/.DS_Store
 ._*
 .Spotlight-V100
 .Trashes
@@ -13,10 +13,12 @@ Thumbs.db
 *~
 
 # =========================================================================
-# Package Managers & Dependencies
+# Package Managers, Libraries & Caches
 # =========================================================================
 node_modules/
+**/node_modules/
 .pnpm-store/
+.npm/
 .pnp
 .pnp.*
 .yarn/*
@@ -24,6 +26,9 @@ node_modules/
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+.angular/
+**/.angular/
+.eslintcache
 
 # =========================================================================
 # Logs & Runtime Session Files
@@ -41,39 +46,54 @@ lerna-debug.log*
 # Build & Output Directories
 # =========================================================================
 target/
+**/target/
 .next/
 out/
 build/
+**/build/
 dist/
+**/dist/
 coverage/
+**/coverage/
 *.tsbuildinfo
+*.class
+*.jar
+*.war
+*.ear
+!backend/.mvn/wrapper/maven-wrapper.jar
 
 # =========================================================================
 # Environment Variables & Secrets
 # =========================================================================
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!**/.env.example
 *.pem
 *.key
 *.cert
+*.p12
+*.jks
 
 # =========================================================================
 # IDE & Local Editor Metadata
 # =========================================================================
+.idea/
+**/.idea/
 .vscode/
+**/.vscode/
 *.iws
 *.iml
 *.ipr
-.idea/workspace.xml
-.idea/tasks.xml
-.idea/usage.statistics.xml
-.idea/dictionaries
-.idea/shelf
+.classpath
+.project
+.settings/
+.factorypath
 
 # =========================================================================
 # Agent Scratch & Exploration Directories
 # =========================================================================
 .agents/
 PROJECT.md
-

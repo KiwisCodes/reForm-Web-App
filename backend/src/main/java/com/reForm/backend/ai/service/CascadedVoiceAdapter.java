@@ -1,13 +1,15 @@
 package com.reForm.backend.ai.service;
 
+import com.reForm.backend.ai.domain.AiSessionRole;
 import com.reForm.backend.ai.port.IAiVoiceAdapter;
+import com.reForm.backend.ai.port.IGeminiRestService;
 import com.reForm.backend.ai.strategy.stt.ISttProviderStrategy;
 import com.reForm.backend.ai.strategy.tts.ITtsProviderStrategy;
 import com.reForm.backend.ai.tool.registry.ToolCallRegistry;
 import com.reForm.backend.ai.websocket.WebSocketSessionUtils;
-import com.reForm.backend.form.entity.FormAiAgentProfile;
-import com.reForm.backend.form.repository.FormAiAgentProfileRepository;
-import com.reForm.backend.user.entity.Role;
+import com.reForm.backend.form.dto.FormActiveBlockDto;
+import com.reForm.backend.form.dto.FormAiProfileDto;
+import com.reForm.backend.form.port.IFormAiPort;
 import jakarta.annotation.PreDestroy;
 import jakarta.websocket.ContainerProvider;
 import jakarta.websocket.WebSocketContainer;
@@ -15,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
@@ -53,23 +56,18 @@ import java.util.concurrent.TimeUnit;
  * - Single Responsibility Principle (SRP) method decomposition.
  * - Spring-managed @PreDestroy graceful thread pool shutdown.
  */
-import com.reForm.backend.form.entity.Form;
-import com.reForm.backend.form.entity.block.AbstractBlock;
-import com.reForm.backend.form.entity.block.conversationalBlock.ConversationalBlock;
-import com.reForm.backend.form.repository.FormRepository;
-
 @Slf4j
 @Component("cascadedVoiceAdapter")
+@Profile("!mock")
 @RequiredArgsConstructor
 public class CascadedVoiceAdapter implements IAiVoiceAdapter {
 
     public static final int BUFFER_10MB = WebSocketSessionUtils.BUFFER_10MB;
 
     private final SessionContextService sessionContextService;
-    private final GeminiFlashRestService geminiFlashRestService;
+    private final IGeminiRestService geminiFlashRestService;
     private final ToolCallRegistry toolCallRegistry;
-    private final FormAiAgentProfileRepository profileRepository;
-    private final FormRepository formRepository;
+    private final IFormAiPort formAiPort;
     private final ObjectMapper objectMapper;
 
     // Injected STT & TTS Strategy Beans (Strategy Pattern)
@@ -124,11 +122,11 @@ public class CascadedVoiceAdapter implements IAiVoiceAdapter {
     public void startSession(String userId, WebSocketSession clientSession) {
         MDC.put("sessionId", userId);
         try {
-            Role role = (Role) clientSession.getAttributes().get("role");
+            AiSessionRole role = (AiSessionRole) clientSession.getAttributes().get("role");
             String formId = (String) clientSession.getAttributes().get("formId");
 
             initSessionState(clientSession);
-            FormAiAgentProfile profile = loadAgentProfile(formId);
+            FormAiProfileDto profile = loadAgentProfile(formId);
             compilePromptAndTools(clientSession, role, profile);
 
             log.info("[MODE 3 CASCADED]: Initialized session for user: {}", userId);
@@ -147,27 +145,20 @@ public class CascadedVoiceAdapter implements IAiVoiceAdapter {
         clientSession.getAttributes().put("mode3Active", true);
     }
 
-    private FormAiAgentProfile loadAgentProfile(String formId) {
+    private FormAiProfileDto loadAgentProfile(String formId) {
         if (formId != null && !formId.isBlank()) {
             try {
-                return profileRepository.findByFormId(UUID.fromString(formId)).orElse(null);
+                return formAiPort.findAgentProfile(UUID.fromString(formId)).orElse(null);
             } catch (Exception ignored) {}
         }
         return null;
     }
 
-    private ConversationalBlock resolveActiveBlock(WebSocketSession clientSession) {
+    private FormActiveBlockDto resolveActiveBlock(WebSocketSession clientSession) {
         String formId = (String) clientSession.getAttributes().get("formId");
         if (formId != null && !formId.isBlank()) {
             try {
-                Form form = formRepository.findById(UUID.fromString(formId)).orElse(null);
-                if (form != null && form.getBlocks() != null) {
-                    for (AbstractBlock block : form.getBlocks()) {
-                        if (block instanceof ConversationalBlock convBlock) {
-                            return convBlock;
-                        }
-                    }
-                }
+                return formAiPort.findFirstConversationalBlock(UUID.fromString(formId)).orElse(null);
             } catch (Exception e) {
                 log.warn("Failed to resolve active ConversationalBlock for formId: {}", formId, e);
             }
@@ -175,13 +166,10 @@ public class CascadedVoiceAdapter implements IAiVoiceAdapter {
         return null;
     }
 
-    private void compilePromptAndTools(WebSocketSession clientSession, Role role, FormAiAgentProfile profile) {
-        ConversationalBlock activeBlock = resolveActiveBlock(clientSession);
+    private void compilePromptAndTools(WebSocketSession clientSession, AiSessionRole role, FormAiProfileDto profile) {
+        FormActiveBlockDto activeBlock = resolveActiveBlock(clientSession);
         if (activeBlock != null) {
             clientSession.getAttributes().put("activeBlock", activeBlock);
-            if (activeBlock.getRagDocumentIds() != null && !activeBlock.getRagDocumentIds().isEmpty()) {
-                clientSession.getAttributes().put("ragDocumentIds", activeBlock.getRagDocumentIds());
-            }
         }
 
         String systemPrompt = sessionContextService.compileSystemInstruction(role, profile, activeBlock);

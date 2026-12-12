@@ -2,9 +2,9 @@ package com.reForm.backend.form.service;
 
 import com.reForm.backend.core.exception.ResourceNotAccessedException;
 import com.reForm.backend.core.exception.ResourceNotFoundException;
+import com.reForm.backend.form.dto.FormStatus;
 import com.reForm.backend.form.dto.PublicFormResponseDto;
 import com.reForm.backend.form.entity.Form;
-import com.reForm.backend.form.entity.FormStatus;
 import com.reForm.backend.form.mapper.FormMapper;
 import com.reForm.backend.form.port.IFormRenderingService;
 import com.reForm.backend.form.repository.FormRepository;

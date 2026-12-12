@@ -1,8 +1,10 @@
 package com.reForm.backend.ai.service;
 
+import com.reForm.backend.ai.port.IGeminiRestService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -25,8 +27,9 @@ import java.util.Map;
  */
 @Slf4j
 @Service
+@Profile("!mock")
 @RequiredArgsConstructor
-public class GeminiFlashRestService {
+public class GeminiFlashRestService implements IGeminiRestService {
 
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
@@ -43,6 +46,7 @@ public class GeminiFlashRestService {
      * @param tools Tool declaration schemas for function calling
      * @return Reactive Mono containing response JsonNode
      */
+    @Override
     public Mono<JsonNode> callGemini(String systemPrompt, String userTranscript, List<Map<String, Object>> tools) {
         String modelId = modelStrategy.getModelId();
         String url = "https://generativelanguage.googleapis.com/v1beta/" + modelId + ":generateContent?key=" + geminiApiKey;

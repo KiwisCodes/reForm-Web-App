@@ -16,13 +16,15 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: create-drop #create/update/create-drop
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
         format_sql: true
         type:
           json_format_mapper: org.hibernate.type.format.jackson.Jackson3JsonFormatMapper
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
   data:
     redis:
       host: localhost
@@ -58,7 +60,7 @@ app:
 
 gemini:
   api:
-    key: ${GEMINI_API_KEY}
+    key: ${GEMINI_API_KEY:MOCK_GEMINI_KEY}
 
 deepgram:
   api:

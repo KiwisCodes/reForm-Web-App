@@ -1,0 +1,23 @@
+@layer theme {
+  :root {
+    --color-bg-light: #ffffff;
+    --color-bg-dark: #0f172a;
+    --color-fg-light: #0f172a;
+    --color-fg-dark: #f8fafc;
+
+    --color-bg: var(--color-bg-light);
+    --color-fg: var(--color-fg-light);
+
+    @media (prefers-color-scheme: dark) {
+      --color-bg: var(--color-bg-dark);
+      --color-fg: var(--color-fg-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --color-bg: light-dark(var(--color-bg-light), var(--color-bg-dark));
+      --color-fg: light-dark(var(--color-fg-light), var(--color-fg-dark));
+    }
+
+    color-scheme: light dark;
+  }
+}

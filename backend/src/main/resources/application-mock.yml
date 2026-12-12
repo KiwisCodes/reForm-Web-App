@@ -1,0 +1,14 @@
+# Active when running with: SPRING_PROFILES_ACTIVE=mock (or -Dspring.profiles.active=mock)
+# Uses MockGeminiFlashRestService, MockGeminiLiveVoiceAdapter, and MockCascadedVoiceAdapter
+# so the backend boots and handles WebSocket/REST flows with zero external AI/Voice API keys.
+gemini:
+  api:
+    key: MOCK_GEMINI_KEY
+
+deepgram:
+  api:
+    key: MOCK_DEEPGRAM_KEY
+
+cartesia:
+  api:
+    key: MOCK_CARTESIA_KEY

@@ -1,7 +1,6 @@
 package com.reForm.backend.core.interceptor;
 
 import com.reForm.backend.core.port.IRateLimitService;
-import com.reForm.backend.user.entity.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -31,8 +30,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         //   - For logged-in users: their unique database User UUID (e.g. "usr_abc123").
         String clientKey = resolveClientKey(request);
         
-        // role: The user's role (FORM_BUILDER, FORM_FILLER, ADMIN, or null for guests).
-        Role role = resolveUserRole();
+        // roleKey: The user's role name (FORM_BUILDER, FORM_FILLER, ADMIN, or null for guests).
+        String roleKey = resolveUserRole();
 
         // allowed: Queries the service which checks the matching redisKey in the database.
         // ---------------------------------------------------------------------------------
@@ -44,14 +43,14 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         //       - Guest: "rate-limit:ANONYMOUS:203.0.113.195"
         //       - Member: "rate-limit:FORM_FILLER:usr_abc123"
         // ---------------------------------------------------------------------------------
-        boolean allowed = rateLimitService.tryConsume(clientKey, role);
+        boolean allowed = rateLimitService.tryConsume(clientKey, roleKey);
         if(allowed) {
             return true; // Token available: Proceed to the Controller
         }
 
         // Limit exceeded: Calculate backoff wait time
-        long waitTime = rateLimitService.getWaitTimeInSeconds(clientKey, role);
-        log.warn("Blocking request from client: [{}] (Role: {}). Rate limit exceeded. Backoff: {}s", clientKey, role, waitTime);
+        long waitTime = rateLimitService.getWaitTimeInSeconds(clientKey, roleKey);
+        log.warn("Blocking request from client: [{}] (Role: {}). Rate limit exceeded. Backoff: {}s", clientKey, roleKey, waitTime);
 
         buildBlockResponse(response, waitTime);
         return false; // Blocks request pipeline execution
@@ -110,7 +109,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         return ipAddress;
     }
 
-    private Role resolveUserRole() {
+    private String resolveUserRole() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if(authentication != null
         && authentication.isAuthenticated()
@@ -118,18 +117,12 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             return authentication
                     .getAuthorities()
                     .stream()
-                    .map(grantedAuthority -> {
-                        try{
-                            String roleName = grantedAuthority
-                                    .getAuthority()
-                                    .replace("ROLE_", "");
-                            return Role.valueOf(roleName);
-                        } catch (IllegalArgumentException e){
-                            return Role.FORM_FILLER;
-                        }
-                    })
+                    .map(grantedAuthority -> grantedAuthority
+                            .getAuthority()
+                            .replace("ROLE_", ""))
+                    .filter(role -> !role.isBlank())
                     .findFirst()
-                    .orElse(Role.FORM_FILLER);
+                    .orElse("FORM_FILLER");
         }
         return null; // Returns null for unauthenticated guests (mapped to ANONYMOUS configuration limits)
     }

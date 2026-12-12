@@ -1,6 +1,5 @@
 package com.reForm.backend.auth.port;
 
-import com.reForm.backend.auth.service.CustomerUserDetails;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.UUID;

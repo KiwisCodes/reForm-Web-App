@@ -1,0 +1,54 @@
+# Planning ID Registry (`RM`, `FEAT`, `US`, `TASK`)
+
+Single source of truth for all sequential planning identifiers.
+
+## Rules
+1. **Isolated counters:** `RM`, `FEAT`, `US`, and `TASK` each have their own independent counter starting at **`000000`** (6 digits, zero-padded).
+2. **Append & increment:** Whenever you create a new Roadmap Item, Feature, User Story, or Task:
+   - Take the **Next ID** for that type from the summary table below.
+   - Append a new row to that type's table.
+   - Increment **Next ID** by `1`.
+3. **Never reuse or renumber:** Even if an item is cancelled or archived, its ID stays retired in this log.
+
+---
+
+## Current Counters
+
+| Type | Format | Next Available ID |
+| :--- | :--- | :--- |
+| **Roadmap Item (`RM`)** | `RM-000000` | `RM-000000` |
+| **Feature (`FEAT`)** | `FEAT-000000` | `FEAT-000000` |
+| **User Story (`US`)** | `US-000000` | `US-000000` |
+| **Task (`TASK`)** | `TASK-000000` | `TASK-000001` |
+
+---
+
+## Roadmap Items (`RM`)
+
+| ID | Title | Status | Doc |
+| :--- | :--- | :--- | :--- |
+| *(none yet — next is `RM-000000`)* | — | — | — |
+
+---
+
+## Features (`FEAT`)
+
+| ID | Parent `RM` | Title | Status | Doc |
+| :--- | :--- | :--- | :--- | :--- |
+| *(none yet — next is `FEAT-000000`)* | — | — | — | — |
+
+---
+
+## User Stories (`US`)
+
+| ID | Parent `FEAT` | Title | Status | Doc |
+| :--- | :--- | :--- | :--- | :--- |
+| *(none yet — next is `US-000000`)* | — | — | — | — |
+
+---
+
+## Tasks (`TASK`)
+
+| ID | Parent `US` | Title | Status | Doc / Commit |
+| :--- | :--- | :--- | :--- | :--- |
+| `TASK-000000` | — *(Foundation)* | Modular monolith boundaries, mock AI profile, Liquibase, OpenAPI, & docs foundation | `Done` | Initial baseline commit |

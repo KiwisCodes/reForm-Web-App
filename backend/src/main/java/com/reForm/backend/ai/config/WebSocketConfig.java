@@ -1,6 +1,8 @@
 package com.reForm.backend.ai.config;
 
 import com.reForm.backend.ai.websocket.VoiceSyncWSHandler;
+import jakarta.servlet.ServletContext;
+import jakarta.websocket.server.ServerContainer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -37,7 +39,25 @@ public class WebSocketConfig implements WebSocketConfigurer {
      */
     @Bean
     public ServletServerContainerFactoryBean createWebSocketContainer() {
-        ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean();
+        ServletServerContainerFactoryBean container = new ServletServerContainerFactoryBean() {
+            private ServletContext capturedContext;
+
+            @Override
+            public void setServletContext(ServletContext servletContext) {
+                this.capturedContext = servletContext;
+                super.setServletContext(servletContext);
+            }
+
+            @Override
+            public void afterPropertiesSet() {
+                if (capturedContext == null
+                        || !(capturedContext.getAttribute(ServerContainer.class.getName()) instanceof ServerContainer)) {
+                    log.debug("Skipping ServerContainer buffer setup in mock ServletContext");
+                    return;
+                }
+                super.afterPropertiesSet();
+            }
+        };
         container.setMaxTextMessageBufferSize(10485760); // 10MB
         container.setMaxBinaryMessageBufferSize(10485760); // 10MB
         container.setAsyncSendTimeout(10000L);

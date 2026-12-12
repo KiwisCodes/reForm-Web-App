@@ -1,10 +1,8 @@
 package com.reForm.backend.ai.strategy.block;
 
-import com.reForm.backend.form.entity.block.AbstractBlock;
-import com.reForm.backend.form.entity.block.BlockType;
-import com.reForm.backend.form.entity.block.conversationalBlock.ConversationalBlock;
-import com.reForm.backend.form.entity.block.conversationalBlock.ConversationalGoal;
-import com.reForm.backend.form.entity.block.conversationalBlock.RubricCriterion;
+import com.reForm.backend.form.dto.FormActiveBlockDto;
+import com.reForm.backend.form.dto.FormConversationalGoalDto;
+import com.reForm.backend.form.dto.FormRubricCriterionDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -13,29 +11,22 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/**
- * CONVERSATIONAL BLOCK EXECUTION STRATEGY
- * 
- * Concrete strategy bean for CONVERSATIONAL blocks.
- * Handles goal checklist formatting, tool whitelist filtering, block voice override resolution,
- * and rubric extraction.
- */
 @Slf4j
 @Component
 public class ConversationalBlockExecutionStrategy implements IBlockExecutionStrategy {
 
     @Override
-    public boolean supports(BlockType blockType) {
-        return blockType == BlockType.CONVERSATIONAL;
+    public boolean supports(String blockType) {
+        return "CONVERSATIONAL".equalsIgnoreCase(blockType);
     }
 
     @Override
-    public String compileGoalSection(AbstractBlock block) {
-        if (!(block instanceof ConversationalBlock convBlock)) {
+    public String compileGoalSection(FormActiveBlockDto block) {
+        if (block == null || !supports(block.blockType())) {
             return "";
         }
 
-        List<ConversationalGoal> goals = convBlock.getGoals();
+        List<FormConversationalGoalDto> goals = block.goals();
         if (goals == null || goals.isEmpty()) {
             return "";
         }
@@ -44,7 +35,7 @@ public class ConversationalBlockExecutionStrategy implements IBlockExecutionStra
         sb.append("[INTERVIEW GOALS CHECKLIST]").append(System.lineSeparator());
         sb.append("Cover the following topics with the respondent during this conversational section:").append(System.lineSeparator());
 
-        for (ConversationalGoal goal : goals) {
+        for (FormConversationalGoalDto goal : goals) {
             sb.append("- [ ] ").append(goal.key()).append(": ").append(goal.title());
             if (goal.description() != null && !goal.description().isBlank()) {
                 sb.append(" (").append(goal.description()).append(")");
@@ -59,14 +50,14 @@ public class ConversationalBlockExecutionStrategy implements IBlockExecutionStra
     }
 
     @Override
-    public List<Map<String, Object>> filterAllowedTools(AbstractBlock block, List<Map<String, Object>> globalTools) {
-        if (!(block instanceof ConversationalBlock convBlock) || globalTools == null || globalTools.isEmpty()) {
+    public List<Map<String, Object>> filterAllowedTools(FormActiveBlockDto block, List<Map<String, Object>> globalTools) {
+        if (block == null || !supports(block.blockType()) || globalTools == null || globalTools.isEmpty()) {
             return globalTools != null ? globalTools : Collections.emptyList();
         }
 
-        List<String> allowedToolNames = convBlock.getAllowedToolNames();
+        List<String> allowedToolNames = block.allowedToolNames();
         if (allowedToolNames == null || allowedToolNames.isEmpty()) {
-            return globalTools; // Empty whitelist means all tools are allowed
+            return globalTools;
         }
 
         List<Map<String, Object>> filteredGroup = new ArrayList<>();
@@ -95,9 +86,9 @@ public class ConversationalBlockExecutionStrategy implements IBlockExecutionStra
     }
 
     @Override
-    public String resolveVoiceName(AbstractBlock block) {
-        if (block instanceof ConversationalBlock convBlock) {
-            String v = convBlock.getVoiceName();
+    public String resolveVoiceName(FormActiveBlockDto block) {
+        if (block != null && supports(block.blockType())) {
+            String v = block.voiceName();
             if (v != null && !v.isBlank()) {
                 return v;
             }
@@ -106,9 +97,9 @@ public class ConversationalBlockExecutionStrategy implements IBlockExecutionStra
     }
 
     @Override
-    public List<RubricCriterion> getEvaluationRubric(AbstractBlock block) {
-        if (block instanceof ConversationalBlock convBlock && convBlock.getEvaluationRubric() != null) {
-            return convBlock.getEvaluationRubric();
+    public List<FormRubricCriterionDto> getEvaluationRubric(FormActiveBlockDto block) {
+        if (block != null && supports(block.blockType()) && block.evaluationRubric() != null) {
+            return block.evaluationRubric();
         }
         return Collections.emptyList();
     }

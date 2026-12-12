@@ -1,0 +1,522 @@
+# reForm Programming Guidelines (Junior -> Senior Handbook)
+
+This guide covers the engineering rules, clean code practices, architecture standards, testing habits, and production lessons used across **reForm** (Spring Boot 4 + Spring Modulith backend, Angular 21 frontend).
+
+> **Related Guides:**
+> - [`MAINTENANCE_GUIDE.md`](./MAINTENANCE_GUIDE.md) — **Read this first before clicking Run** (dev containers, Liquibase, `mock` profile, troubleshooting)
+> - [`AGENTS.md`](../AGENTS.md) — Operating manual for AI coding agents/harnesses
+
+---
+
+## 1. The Senior Engineering Mindset
+
+The biggest gap between junior and senior engineers is rarely syntax—it is **how you manage complexity and risk**:
+
+1. **Read before you write:** Inspect the module's `port/`, `dto/`, existing services, and tests before creating a new class. Reuse existing patterns instead of inventing a third way to do the same thing.
+2. **Design boundaries first, code second:** Ask *"Which module owns this data?"* and *"What is the public contract?"* before writing SQL or controllers.
+3. **Make illegal states impossible:** Use Java `record`s, enums, Bean Validation (`@Valid`), non-null checks, and strict TypeScript instead of hoping callers pass valid inputs.
+4. **Optimize for the next reader (often future-you):** Boring, obvious code beats clever one-liners every time.
+5. **Keep PRs small and cohesive:** One clear purpose per PR (e.g., 1 task breakdown or 1 refactor). Mixing a bug fix, a rename, and a schema change makes reviews slow and bugs easy to miss.
+6. **Delete dead code:** Don't leave commented-out methods or old implementations "just in case"—Git history already keeps them.
+
+---
+
+## 2. Modular Monolith & DDD Rules (Backend)
+
+Our backend is a **Spring Modulith** modular monolith (`core`, `user`, `form`, `submission`, `auth`, `ai`).
+
+### Rule 1: Vertical Slices, Never Global Technical Buckets
+Each domain owns its own `controller`, `service`, `repository`, `entity`, `mapper`, `port`, and `dto`. Never move all DTOs or all repositories into one global package.
+
+### Rule 2: Talk Across Modules Only Through Ports, DTOs, or Events
+- **Good:** `submission` calls `IFormQueryPort.verifyFormInWorkspace(formId, workspaceId)` and receives `FormSubmissionDto`.
+- **Bad:** `submission` injects `FormRepository` and reads the `Form` JPA entity directly.
+- **Why:** If `form` refactors its table or blocks structure, only `form` changes. `ModuleArchitectureTests` enforces this automatically on every test run.
+
+### Rule 3: Zero Circular Dependencies
+If Module A depends on Module B, Module B must **never** depend on Module A.
+- *Real example in this repo:* `GET /api/v1/form/{formId}/submissions` lives in `submission.controller.FormSubmissionQueryController` instead of `form.controller.BuilderController`. The URL stays `/api/v1/form/{formId}/submissions`, while dependencies stay strictly one-way (`submission -> form`).
+
+### Rule 4: Keep Controllers Thin & Move Rules Into the Domain
+- **Controller job:** Parse HTTP/path/headers, validate DTOs (`@Valid`), check auth (`@PreAuthorize`), call a `port`, return `ResponseEntity`. Zero business logic, zero `Repository` imports.
+- **Domain/Entity job (DDD direction):** Prefer explicit domain methods over scattered setters:
+  ```java
+  // Avoid (anemic — any caller can put the entity in an invalid state)
+  form.setStatus(FormStatus.PUBLISHED);
+
+  // Prefer (domain invariant protected in one place)
+  form.publish(); // validates title/blocks/current status before transitioning
+  ```
+
+---
+
+## 3. Clean Code: Do's and Don'ts (Java / Spring Boot)
+
+### Dependency Injection & Immutability
+- **DO** use constructor injection (`private final` fields + `@RequiredArgsConstructor`). It makes dependencies explicit and unit testing trivial without Spring.
+- **DON'T** use field injection (`@Autowired private Foo foo;`).
+- **DO** use Java `record` for DTOs, events, and value objects (`FormSubmissionDto`, `SessionEndedEvent`).
+- **DON'T** return JPA `@Entity` objects directly from controllers—always map to a DTO (prevents accidental lazy-loading crashes, password hash leaks, and coupling your API contract to DB tables).
+
+### Control Flow & Readability
+- **DO** use guard clauses (early returns) to keep indentation shallow:
+  ```java
+  // Good
+  if (formId == null) {
+      return;
+  }
+  if (!isAuthorized) {
+      throw new ResourceNotAccessedException("Not allowed");
+  }
+  process(formId);
+
+  // Bad (arrow anti-pattern)
+  if (formId != null) {
+      if (isAuthorized) {
+          process(formId);
+      }
+  }
+  ```
+- **DO** keep methods focused on one level of abstraction (if a method needs 5 numbered comment blocks to explain what it does, extract private helper methods with clear names).
+- **DON'T** catch `Exception` and silently swallow it (`catch (Exception ignored) {}`) unless truly intentional and documented—at minimum log the context and failure reason.
+- **DON'T** call `Optional.get()` without checking—use `.orElseThrow(...)`, `.map(...)`, or `.orElse(...)`. Never use `Optional` as a field type or method parameter.
+
+### JPA, Hibernate & Database Migrations (Liquibase)
+- **DO** write a new Liquibase SQL file under `backend/src/main/resources/db/changelog/changes/` for every schema change and register it in `db.changelog-master.yaml`.
+- **DON'T** ever edit an already-applied Liquibase migration file (checksums will fail on existing environments). Always add a new forward changeset.
+- **DON'T** switch `spring.jpa.hibernate.ddl-auto` back to `update` or `create-drop`—`validate` catches entity-vs-DB mismatches early before production.
+- **DO** default JPA relationships to `FetchType.LAZY` and watch for **N+1 queries** (use `@EntityGraph` or `JOIN FETCH` when you intentionally need children, as in `WorkspaceRepository`).
+- **DON'T** put `CascadeType.ALL` on relationships to independent entities (e.g., deleting a `Workspace` must never delete `User` rows).
+- **DO** mark read-only service methods `@Transactional(readOnly = true)` (skips dirty checking, better performance).
+- **DON'T** hold a `@Transactional` DB transaction open while making external HTTP/AI calls (Gemini/Deepgram/Cartesia)—an external slowdown will exhaust the HikariCP database connection pool!
+
+### Security & Multi-Tenancy
+- **DO** get the caller's identity from `@AuthenticationPrincipal AuthenticatedUser currentUser` (`core.security.AuthenticatedUser`).
+- **DON'T** accept `userId` or `role` from query params or request bodies for authorization.
+- **DO** always scope queries by `workspaceId` (e.g., `findByIdAndWorkspaceId(formId, workspaceId)`) to prevent Insecure Direct Object Reference (IDOR) bugs across tenants.
+- **DON'T** ever log API keys, JWT tokens, passwords, or raw sensitive PII.
+- **DO** keep `@Profile("mock")` parity whenever adding external integrations so anyone can develop and test locally without secrets.
+
+### Real-Time WebSockets & Concurrency
+- **DO** wrap `WebSocketSession` with `WebSocketSessionUtils.wrapSafeSession(...)` because Tomcat throws if two threads write to the same socket simultaneously.
+- **DO** offload heavy work (DB writes, layout mutations, post-session evaluation) via Spring events + `@Async` (`AsyncConfig`) so audio streaming stays low-latency.
+- **DO** be aware of Spring Boot 4's **Jackson 3** split: `ObjectMapper` / `JsonNode` are in `tools.jackson.databind.*`, while `@JsonTypeInfo` / `@JsonIgnoreProperties` remain in `com.fasterxml.jackson.annotation.*`.
+
+---
+
+## 4. Clean Code: Do's and Don'ts (Angular 21 Frontend)
+
+- **DO** build **standalone components** only (no `NgModules`), using `app-` (`kebab-case`) for component selectors and `app` (`camelCase`) for attribute directives (enforced by `eslint.config.js`).
+- **DO** embrace **zoneless reactivity with Signals** (`signal()`, `computed()`, `input()`, `output()`, `effect()`) instead of mutating plain fields and hoping change detection fires.
+- **DO** use `inject()` for DI and `takeUntilDestroyed()` whenever subscribing to an `Observable` in a component/service to prevent memory leaks.
+- **DO** separate **smart (container) components** (route-level, talk to services/stores) from **dumb (presentational) components** (`input()` in, `output()` out, easy to reuse and unit test in `@shared/`).
+- **DO** use TypeScript path aliases (`@core/*`, `@shared/*`, `@features/*`, `@env/*`) instead of `../../../` imports.
+- **DON'T** use `any` or silence TypeScript errors with `@ts-ignore`—our `tsconfig.json` enforces `strict: true`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature`, and `strictTemplates: true`.
+- **DON'T** hardcode `http://localhost:8080` in services—use `APP_ENVIRONMENT` (`/api`, `/ws`) which `proxy.conf.json` routes in local dev.
+- **DO** style with SCSS design tokens from `src/styles/_tokens.scss` and respect `@layer reset, base, theme, components, utilities;` instead of scattering `!important` or inline styles.
+- **DO** respect template accessibility rules (`angular-eslint` `templateAccessibility` is enabled—buttons need accessible labels, interactive elements shouldn't be clickable `<div>`s).
+
+---
+
+## 5. Things Juniors Often Learn the Hard Way (Senior Checklist)
+
+1. **Idempotency matters:** WebSockets reconnect, browsers double-click submit, webhooks retry. Design mutations so repeating the same event/request doesn't corrupt state or double-charge credits.
+2. **Timeouts & bounds everywhere:** Every outbound HTTP call, WebSocket send, Redis key, and thread pool queue needs an explicit timeout or TTL—unbounded maps/queues cause `OutOfMemoryError` in production.
+3. **Structured, correlated logs:** Always include identifiers (`sessionId` via MDC, `formId`, `workspaceId`) in log messages—logs without IDs are useless when 500 users are online at once.
+4. **Backward compatibility:** In production, old frontend tabs stay open while new backend versions deploy. Add new JSON fields/columns before removing old ones (expand-and-contract pattern).
+5. **Measure before optimizing:** Write clean, simple code first; use SQL query plans (`EXPLAIN ANALYZE`), slow-query logs, and metrics before adding complex caching (caching introduces stale-data bugs!).
+6. **Error messages have two audiences:** Return safe, clear, actionable messages to clients (no stack traces or SQL leaks); log full technical details + stack traces on the server.
+
+---
+
+## 6. Testing Strategy & How to Run Tests
+
+### What to Test (and What Makes a Good Test)
+- **Unit tests (fast, isolated, run constantly):** Test business rules, edge cases, validation failures, and state transitions (`SubmissionProcessorTest`, `SessionStateAgentTest`, `MockAiAdaptersTest`, Vitest `*.spec.ts`).
+- **Architecture tests:** `ModuleArchitectureTests` verifies Spring Modulith module boundaries in seconds—never disable it.
+- **Integration / context tests:** `BackendApplicationTests` and `MockProfileContextTests` verify Spring wiring, Liquibase migrations, and Hibernate `ddl-auto: validate` against real PostgreSQL & Redis.
+- **Good test habits:**
+  - Test **behavior & contracts** (inputs -> outputs / side effects), not private method call order.
+  - Test failure paths (401/403, missing required field, draft form rejection, expired session), not just happy paths.
+  - Never relax or delete a failing assertion without understanding *why* it failed.
+
+### How to Run Everything Locally
+
+```bash
+# 1. Start local Postgres 15 & Redis 7 dev containers
+./scripts/start_dev_containers.sh up
+
+# 2. Run backend without API keys (mock profile)
+cd backend
+SPRING_PROFILES_ACTIVE=mock ./mvnw spring-boot:run
+
+# 3. Run backend tests
+./mvnw test                                                           # Full suite
+./mvnw test -Dtest=ModuleArchitectureTests                            # Spring Modulith boundary check
+./mvnw test -Dtest=MockProfileContextTests,MockAiAdaptersTest         # Mock profile verification
+./mvnw test -Dtest=SubmissionProcessorTest                            # Single test class
+
+# 4. Run full Maven verify + auto-regenerate docs/architecture/openapi.json
+./mvnw verify
+
+# 5. Run frontend checks & tests
+cd ../frontend
+npm run typecheck      # Strict TypeScript check
+npm run lint           # ESLint (TS + HTML accessibility)
+npm test               # Vitest unit tests
+npm run build          # Production build check
+```
+
+---
+
+## 7. Git Branching Strategy & How to Use Git (Junior -> Senior)
+
+### Production Branching Strategy (Trunk / GitHub Flow)
+In modern production teams, `main` is **always protected, green, and deployable**—every change goes through a short-lived branch + Pull Request:
+
+1. **Never commit directly to `main`** (protect `main` with PR reviews + CI checks).
+2. **Branch from an up-to-date `main`:**
+   ```bash
+   git switch main && git pull --ff-only
+   git switch -c feature/TASK-012-voice-timeout
+   ```
+3. **Keep branches short-lived (1–3 days max):** Big features sit behind feature flags or `@Profile`, merged in small vertical slices (`US-XXX` / `TASK-XXX`) rather than long-lived branches that cause merge hell.
+4. **Update from `main` cleanly before opening a PR:** Rebase or merge `main` into your branch locally and re-run tests (`git fetch origin && git rebase origin/main`).
+5. **Squash-merge (or clean merge) into `main` & delete the branch** immediately after merge.
+6. **Hotfixes (`hotfix/...`):** Urgent production fixes branch directly from `main` (or the deployed release tag), get expedited review, deploy, and are immediately merged back to `main`.
+
+### Branch Naming Convention
+Always claim your ID from [`docs/planning/INDEX.md`](./planning/INDEX.md) (6-digit zero-padded counters starting at `000000`) and name branches `<type>/<id>-<short-kebab-name>`:
+
+| Prefix | When to Use | Example |
+| :--- | :--- | :--- |
+| **`feature/`** | New capability or user story task | `feature/TASK-000001-add-voice-timeout` |
+| **`bugfix/`** | Non-urgent bug fix on `main` | `bugfix/TASK-000002-fix-draft-validation` |
+| **`hotfix/`** | Urgent production outage / security fix | `hotfix/TASK-000003-jwt-expiry-check` |
+| **`refactor/`** | Internal cleanup with no behavior change | `refactor/TASK-000004-split-form-ports` |
+| **`docs/`** | Documentation, ADRs, data models, diagrams | `docs/TASK-000005-form-physical-model` |
+| **`chore/`** | Dependencies, CI, scripts, tooling | `chore/TASK-000006-bump-modulith-2.1` |
+| **`test/`** | Adding missing unit/integration/E2E coverage | `test/TASK-000007-submission-edge-cases` |
+
+### Commit Message Standard
+
+Every commit message has **two parts**: a 1-line header with the task number, and a short bulleted body listing the changes.
+
+```text
+TASK-XXXXXX: <1-line imperative summary of what this commit does>
+
+- <Concise change 1>
+- <Concise change 2>
+- <Optional: why / migration or verification note>
+```
+
+#### Rules for a Good Commit Message
+1. **Header (`TASK-XXXXXX: <summary>` — 1 line, <= 72 chars):**
+   - Start with the exact 6-digit task number from [`docs/planning/INDEX.md`](./planning/INDEX.md) (e.g., `TASK-000001:`).
+   - Use **imperative verb mood** (*"Add"*, *"Fix"*, *"Refactor"*, *"Remove"* — completes *"If applied, this commit will..."*), **not** past tense (*"Added"*) or vague nouns (*"Updates"*).
+   - No trailing period.
+2. **Blank line** between the header and body (required by `git log --oneline`, GitHub, and Git tools).
+3. **Body (simple, concise, bulleted list):**
+   - List **what changed** in short, scannable bullets (group by area/module, don't dump file paths line-by-line).
+   - Explain **why** when it isn't obvious from the diff (e.g., *"breaks form <-> submission cycle"*).
+   - Note **operational impact** if any: new Liquibase changeset, updated `openapi.json`, new env var, or breaking API change.
+4. **Keep commits atomic:** One task or cohesive logical step per commit. Don't mix unrelated features so `git revert` and `git bisect` stay clean.
+
+#### Good vs. Bad Examples
+```text
+# BAD — useless in git log / git blame / incident debugging
+fix stuff
+wip
+changes
+
+# GOOD — scannable in 2 seconds
+TASK-000001: Enforce workspace isolation on submission queries
+
+- Route submission queries through IFormQueryPort.verifyFormInWorkspace
+- Remove FormRepository injection from SubmissionProcessorImpl
+- Add unit test covering workspace mismatch 404
+```
+
+---
+
+### Common Git Commands (Junior -> Senior Cheat Sheet)
+
+| Level | Command | What It Does |
+| :--- | :--- | :--- |
+| **Daily** | `git status` | Show current branch, staged, unstaged, and untracked files |
+| **Daily** | `git switch <branch>` / `git switch -c <branch>` | Switch branch / create & switch to new branch (modern replacement for `checkout`) |
+| **Daily** | `git diff` / `git diff --staged` | Inspect unstaged changes / inspect exactly what will be committed |
+| **Daily** | `git add -p` | Stage changes chunk-by-chunk (prevents accidental debug code in commits) |
+| **Daily** | `git commit -m "feat(scope): summary"` | Record staged snapshot locally |
+| **Daily** | `git pull --ff-only` | Pull remote updates only if clean fast-forward (prevents accidental merge bubbles) |
+| **Daily** | `git push -u origin HEAD` | Push current branch and set upstream tracking |
+| **Intermediate** | `git log --oneline --graph --decorate -n 15` | Visualize recent commit history & branch pointers |
+| **Intermediate** | `git restore <file>` / `git restore --staged <file>` | Discard unstaged edits in working tree / unstage a file safely |
+| **Intermediate** | `git stash push -u -m "wip: ..."` / `git stash pop` | Temporarily shelve dirty changes (including untracked files) and restore later |
+| **Intermediate** | `git fetch origin && git rebase origin/main` | Replay your branch commits cleanly on top of latest `main` |
+| **Senior** | `git push --force-with-lease` | Safely force-push your own rebased feature branch (fails if someone else pushed) |
+| **Senior** | `git reset --soft HEAD~1` | Undo last local commit while keeping all changes staged |
+| **Senior** | `git revert <sha>` | Create a *new* commit that safely undoes a pushed commit on shared branches |
+| **Senior** | `git cherry-pick <sha>` | Copy one specific commit from another branch onto your current branch |
+| **Senior** | `git rebase -i origin/main` | Squash/reword/reorder messy local WIP commits before PR review |
+| **Senior** | `git reflog` | View local `HEAD` movement history to recover lost commits/resets |
+| **Senior** | `git bisect start` | Binary-search commit history to find which commit introduced a bug |
+
+---
+
+### Happy Scenarios (Everyday Workflows)
+
+#### H1. Starting a New Feature or Bugfix
+```bash
+git switch main
+git pull --ff-only
+git switch -c feature/TASK-012-voice-timeout
+```
+
+#### H2. Staging Cleanly (Avoiding Accidental `System.out` / `.DS_Store` / Unrelated Edits)
+```bash
+git status
+git diff                      # Read every line you changed
+git add -p                    # Interactively approve each hunk (y/n/s)
+git diff --staged             # Final check before committing
+git commit -m "feat(ai): enforce voice idle timeout"
+git push -u origin HEAD
+```
+
+#### H3. Syncing Your Branch with `main` Before Opening a PR
+```bash
+git fetch origin
+git rebase origin/main
+# Re-run tests after rebasing!
+cd backend && ./mvnw test -Dtest=ModuleArchitectureTests,MockProfileContextTests
+# If you already pushed this branch earlier, update remote safely:
+git push --force-with-lease
+```
+
+#### H4. Cleaning Up Messy Local Commits Before Review
+If you made 4 `"wip"` commits locally and haven't shared the branch:
+```bash
+git rebase -i origin/main
+# Mark the first commit 'pick' and subsequent ones 'squash' (or 'fixup')
+```
+
+#### H5. Pulling Only One Fix from Another Branch
+```bash
+git log other-branch --oneline -n 10   # Find the commit SHA
+git cherry-pick <commit-sha>
+```
+
+#### H6. Pausing Work Mid-Task for an Urgent Fix
+```bash
+git stash push -u -m "wip: form builder validation"
+git switch main && git pull --ff-only
+git switch -c hotfix/INC-010-null-slug
+# ... fix, test, commit, push ...
+git switch feature/TASK-012-voice-timeout
+git stash pop
+```
+
+---
+
+### Bad Scenarios & How to Recover (Errors, Conflicts & Mistakes)
+
+#### B1. Merge or Rebase Conflict (`CONFLICT (content): Merge conflict in ...`)
+**When it happens:** Both your branch and `main` edited the same lines of a file.
+```text
+<<<<<<< HEAD (or origin/main during rebase)
+... incoming/current code ...
+=======
+... your code ...
+>>>>>>> feature/TASK-012
+```
+**How to fix:**
+1. Open each conflicted file (`git status` lists them under `Unmerged paths`).
+2. Decide which code to keep (often a combination of both!), delete all `<<<<<<<`, `=======`, `>>>>>>>` markers.
+3. **Re-run tests/build** so you don't commit broken code.
+4. Continue:
+   ```bash
+   git add <resolved-files>
+   git rebase --continue    # if rebasing
+   # OR: git commit         # if merging
+   ```
+- **Panic button (want to go back to before the conflict started?):**
+  ```bash
+  git rebase --abort       # or: git merge --abort
+  ```
+
+#### B2. Accidentally Coded or Committed Directly on `main`
+- **Case A — Changes NOT committed yet:**
+  ```bash
+  git switch -c feature/TASK-040-my-fix   # Carries uncommitted changes to new branch!
+  ```
+- **Case B — Already committed locally on `main` (NOT pushed):**
+  ```bash
+  git branch feature/TASK-040-my-fix      # Save your commits on a new branch
+  git reset --hard origin/main            # Reset local main back to match origin/main
+  git switch feature/TASK-040-my-fix      # Continue working on your branch
+  ```
+
+#### B3. Typo in Last Commit Message or Forgot One File
+- If **not pushed** (or on your own private feature branch):
+  ```bash
+  git add forgotten-file.java
+  git commit --amend -m "feat(form): exact corrected message"
+  # If already pushed to your own feature branch:
+  git push --force-with-lease
+  ```
+- **Never** amend commits that are already on `main` or shared with teammates.
+
+#### B4. Accidentally Staged or Committed a Secret / `.env` / Wrong File
+- **Staged only (not committed yet):**
+  ```bash
+  git restore --staged path/to/secret-file
+  ```
+- **Committed locally (not pushed):**
+  ```bash
+  git reset --soft HEAD~1                 # Undo commit, keep changes staged
+  git restore --staged path/to/secret-file
+  # Re-commit without the secret
+  ```
+- **Already pushed a real API key / JWT secret:**
+  > **CRITICAL:** Rewriting Git history does **not** un-leak a pushed secret! **Revoke and rotate the key immediately** in Google AI Studio / Deepgram / Cartesia / AWS / DB, then remove it from code.
+
+#### B5. Undoing a Bad Commit Already Merged/Pushed to `main`
+**Never** `git reset` and force-push `main`. Use `git revert`, which adds a clean inverse commit:
+```bash
+git switch main && git pull --ff-only
+git switch -c fix/revert-broken-migration
+git revert <bad-commit-sha>
+git push -u origin HEAD   # Open PR to merge the revert
+```
+
+#### B6. Push Rejected (`! [rejected] ... non-fast-forward` / `fetch first`)
+- **If you did NOT rebase** (teammates pushed to the same branch, or GitHub has commits you don't):
+  ```bash
+  git pull --rebase origin <branch>
+  git push
+  ```
+- **If you intentionally rebased your own feature branch** onto `origin/main`:
+  ```bash
+  git push --force-with-lease   # Checks remote didn't change unexpectedly before updating
+  ```
+
+#### B7. Detached `HEAD` (`HEAD detached at a1b2c3d`)
+Happens when you check out a commit SHA or tag directly instead of a branch.
+- **If you haven't committed:** `git switch main`
+- **If you made commits while detached:** save them immediately before switching!
+  ```bash
+  git switch -c feature/rescue-detached-work
+  ```
+
+#### B8. "I Ran `git reset --hard` or Deleted a Branch and Lost My Commits!"
+Git keeps local snapshots for ~30+ days in the **reflog**:
+```bash
+git reflog -n 20                # Find the SHA before your mistake (e.g. HEAD@{2})
+git switch -c rescue-lost-work <sha>
+```
+
+#### B9. Finding Which Commit Broke a Passing Test (`git bisect`)
+When a test passes on an old commit (`v1.0` or `<good-sha>`) and fails today (`HEAD`):
+```bash
+git bisect start
+git bisect bad HEAD
+git bisect good <known-good-sha>
+# Git checks out the middle commit; run your test, then tell Git:
+git bisect good   # or: git bisect bad
+# Repeat until Git prints the exact offending commit, then exit:
+git bisect reset
+```
+
+### Tracing, Forensics & Niche Senior Git Commands
+
+Senior engineers don't guess why weird code exists—they trace its exact history in seconds:
+
+| Command | Superpower |
+| :--- | :--- |
+| `git blame -w -L 40,65 <file>` | Show who last touched lines 40–65 and in which commit (`-w` ignores formatting/whitespace noise) |
+| `git blame -C -C <file>` | Detect lines that were **moved or copied from another file** (doesn't stop at a refactor commit!) |
+| `git show <sha>` | Inspect the full commit message, author, and diff of a commit found via `blame` or `log` |
+| `git log -S "<text>" -p` | **Pickaxe search:** find the exact commit that added or deleted a specific string/symbol |
+| `git log -G "<regex>" -p` | Find commits whose diff lines match a regex (even if total occurrences didn't change) |
+| `git log -L :methodName:<file>` | Trace the complete change history of **one specific method/function** |
+| `git log --follow -p -- <file>` | Follow a file's history across renames/moves (e.g., moving a file between modules) |
+| `git grep -n "<text>" <sha>` | Search code as it existed in an older commit/tag without checking it out |
+| `git diff origin/main...HEAD` | Triple-dot diff: show **only** what your branch changed since branching from `main` |
+| `git worktree add ../wt-hotfix main` | Check out a second branch in a separate folder simultaneously (zero stashing!) |
+| `git clean -fdn` / `git clean -fd` | Preview (`-n`) and delete untracked leftover files (`-fd`) cleanly |
+
+---
+
+### Tracing & Power-User Scenarios (`T1`–`T6`)
+
+#### T1. "Why Does This Weird `if` Check Exist?" (`git blame` + `git show`)
+Before deleting code that looks useless, trace why it was added:
+```bash
+git blame -w -L 40,70 backend/src/main/java/com/reForm/backend/submission/service/SubmissionProcessorImpl.java
+# Suppose line 55 shows commit 8f3a12c:
+git show 8f3a12c
+```
+Often you'll discover a bug-fix commit message explaining an edge case you would otherwise re-introduce. *(Tip: add `-C -C` to see past file moves/copies.)*
+
+#### T2. "Who Removed This Method / Changed `ddl-auto`?" (`git log -S` Pickaxe)
+```bash
+git log -S "ddl-auto" -p
+# Or search by regex across diffs:
+git log -G "FormRepository" --oneline
+```
+Shows the exact commit(s) that introduced or removed that string—essential when debugging regressions.
+
+#### T3. "Someone Moved This File—Where Did Its History Go?" (`git log --follow`)
+Plain `git log <file>` stops at a rename/move. Use `--follow`:
+```bash
+git log --follow --oneline -- backend/src/main/java/com/reForm/backend/form/config/FormAiDataInitializer.java
+```
+
+#### T4. "Show Every Edit Ever Made to Just One Method" (`git log -L`)
+```bash
+git log -L :publishForm:backend/src/main/java/com/reForm/backend/form/service/FormBuilderServiceImpl.java
+```
+Prints the evolution of `publishForm` alone, skipping unrelated edits in the rest of the file.
+
+#### T5. "Urgent Hotfix or PR Review While My Workspace Is Half-Broken" (`git worktree`)
+Instead of stashing 15 files and losing your IDE/build cache:
+```bash
+git worktree add ../reform-hotfix main
+cd ../reform-hotfix
+# Review PR or fix bug, run tests, commit, push...
+cd ../reForm-Web-App
+git worktree remove ../reform-hotfix
+```
+
+#### T6. "What Will My PR Diff Actually Show?" (`origin/main...HEAD`)
+`git diff origin/main` compares against the *current* tip of `main` (which includes teammates' new commits). Triple-dot compares against your branch's merge base:
+```bash
+git fetch origin
+git diff --stat origin/main...HEAD
+```
+
+---
+
+### Golden Git Rules (Never Do)
+- **NEVER** run `git push --force` (`-f`) — use `--force-with-lease` on your own feature branches, and **never** force-push `main`.
+- **NEVER** run `git add .` blindly without checking `git status` / `git diff`.
+- **NEVER** commit directly to `main` or bypass PR checks.
+- **NEVER** rewrite history (`rebase`, `amend`, `reset`) on commits already shared on `main` or with another developer.
+
+---
+
+## 8. Documentation & Code Review Workflow
+
+### Documentation & Diagrams
+- Follow [`docs/README.md`](./README.md) for planning (`RM -> FEAT -> US -> TASK`), detail analysis, architecture/ADRs, external interfaces, and logical/physical data models.
+- Create diagrams using **`/diagram-design`** ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)), save `.html` (and optional `.png`/`.svg`) in `docs/diagrams/`, and link them from the Markdown doc.
+- Never edit `docs/architecture/openapi.json` manually—run `cd backend && ./mvnw verify`.
+
+### Pre-PR Self-Review Checklist
+- [ ] Code respects Spring Modulith boundaries (`ModuleArchitectureTests` passes)
+- [ ] Any DB schema change has a new Liquibase SQL file and passes `ddl-auto: validate`
+- [ ] New external dependencies work under `SPRING_PROFILES_ACTIVE=mock`
+- [ ] REST changes regenerated `docs/architecture/openapi.json`
+- [ ] Auth (`@PreAuthorize`) and tenant isolation (`workspaceId`) verified
+- [ ] No leftover debug logs, secrets, dead code, or `any` types
+- [ ] Unit/integration tests cover both happy path and failure cases

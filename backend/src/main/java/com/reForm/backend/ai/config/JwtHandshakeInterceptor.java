@@ -1,7 +1,7 @@
 package com.reForm.backend.ai.config;
 
+import com.reForm.backend.ai.domain.AiSessionRole;
 import com.reForm.backend.auth.port.ITokenProvider;
-import com.reForm.backend.user.entity.Role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -64,7 +64,7 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         // =========================================================================================
         if ("test_token".equals(token) || "test".equals(token)) {
             attributes.put("userId", "test_user_id");
-            attributes.put("role", Role.FORM_BUILDER);
+            attributes.put("role", AiSessionRole.FORM_BUILDER);
 
             String modeStr = extractParam(query, "mode");
             attributes.put("mode", (modeStr != null && !modeStr.isBlank()) ? modeStr.toUpperCase() : "MODE_4");
@@ -92,10 +92,7 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         // Token is valid -> Extract claims and attach to session attributes
         String userId = String.valueOf(tokenProvider.extractUserId(token));
         String roleStr = tokenProvider.extractRole(token);
-        Role role = Role.FORM_BUILDER;
-        try {
-            role = Role.valueOf(roleStr);
-        } catch (Exception ignored) {}
+        AiSessionRole role = AiSessionRole.fromString(roleStr);
 
         attributes.put("userId", userId);
         attributes.put("role", role);

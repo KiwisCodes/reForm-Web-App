@@ -2,7 +2,7 @@ package com.reForm.backend.ai.tool.handler.builder;
 
 import com.reForm.backend.ai.event.FormLayoutModificationEvent;
 import com.reForm.backend.ai.tool.port.IToolCallHandler;
-import com.reForm.backend.form.entity.block.AbstractBlock;
+import com.reForm.backend.form.dto.FormBlockAppendRequest;
 import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,7 +48,7 @@ public class ModifyFormLayoutToolHandler implements IToolCallHandler {
 
         String userIntent = functionCall.path("args").path("userIntent").asText();
         String sessionId = clientSession.getId();
-        List<AbstractBlock> targetBlocks = Collections.emptyList();
+        List<FormBlockAppendRequest> targetBlocks = Collections.emptyList();
 
         log.info("✏️ [MODIFY LAYOUT HANDLER] FormId: {}, Intent: {}, SessionId: {}", 
                  formId, userIntent, sessionId);

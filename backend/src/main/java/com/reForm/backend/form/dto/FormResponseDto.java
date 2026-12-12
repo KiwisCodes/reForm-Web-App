@@ -1,6 +1,5 @@
 package com.reForm.backend.form.dto;
 
-import com.reForm.backend.form.entity.FormStatus;
 import com.reForm.backend.form.entity.block.AbstractBlock;
 
 import java.time.LocalDateTime;

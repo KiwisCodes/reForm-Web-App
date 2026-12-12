@@ -1,12 +1,12 @@
 package com.reForm.backend.ai.websocket;
 
 import com.reForm.backend.ai.agent.SessionStateAgent;
+import com.reForm.backend.ai.domain.AiSessionRole;
 import com.reForm.backend.ai.domain.SessionStateRecoveryResult;
 import com.reForm.backend.ai.domain.VoiceMode;
 import com.reForm.backend.ai.factory.AiVoiceAdapterFactory;
 import com.reForm.backend.ai.port.IAiVoiceAdapter;
 import com.reForm.backend.ai.state.SessionTracker;
-import com.reForm.backend.user.entity.Role;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -65,7 +65,7 @@ public class VoiceSyncWSHandler extends BinaryWebSocketHandler {
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         // Read identity and mode attributes set by JwtHandshakeInterceptor during handshake
         String userId = (String) session.getAttributes().get("userId");
-        Role role = (Role) session.getAttributes().get("role");
+        AiSessionRole role = (AiSessionRole) session.getAttributes().get("role");
         String formId = (String) session.getAttributes().get("formId");
         String modelKey = (String) session.getAttributes().get("modelKey");
         String voiceName = (String) session.getAttributes().get("voiceName");

@@ -1,9 +1,9 @@
 package com.reForm.backend.ai.service;
 
+import com.reForm.backend.ai.domain.AiSessionRole;
 import com.reForm.backend.ai.port.IAiModelProviderStrategy;
 import com.reForm.backend.ai.strategy.block.BlockExecutionRegistry;
-import com.reForm.backend.form.repository.FormAiAgentProfileRepository;
-import com.reForm.backend.user.entity.Role;
+import com.reForm.backend.form.port.IFormAiPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,13 +20,13 @@ class SessionContextServiceToolDeclarationTest {
 
     @BeforeEach
     void setUp() {
-        FormAiAgentProfileRepository profileRepository = Mockito.mock(FormAiAgentProfileRepository.class);
+        IFormAiPort formAiPort = Mockito.mock(IFormAiPort.class);
         List<IAiModelProviderStrategy> modelStrategies = List.of();
         BlockExecutionRegistry blockExecutionRegistry = new BlockExecutionRegistry(List.of());
 
         sessionContextService = new SessionContextService(
                 modelStrategies,
-                profileRepository,
+                formAiPort,
                 blockExecutionRegistry
         );
     }
@@ -34,7 +34,7 @@ class SessionContextServiceToolDeclarationTest {
     @Test
     @DisplayName("Verify endSession tool declaration contains intelligent multi-trigger semantic description and enum reasons")
     void testEndSessionToolDeclaration() {
-        List<Map<String, Object>> tools = sessionContextService.buildToolDeclarations(Role.FORM_FILLER, true, true);
+        List<Map<String, Object>> tools = sessionContextService.buildToolDeclarations(AiSessionRole.FORM_FILLER, true, true);
 
         assertThat(tools).isNotEmpty();
 

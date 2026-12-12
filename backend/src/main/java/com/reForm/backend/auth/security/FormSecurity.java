@@ -1,7 +1,7 @@
 package com.reForm.backend.auth.security;
 
-import com.reForm.backend.auth.service.CustomerUserDetails;
-import com.reForm.backend.form.repository.FormRepository;
+import com.reForm.backend.core.security.AuthenticatedUser;
+import com.reForm.backend.form.port.IFormAccessPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -13,31 +13,32 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class FormSecurity {
 
-    private final FormRepository repository;
-
+    private final IFormAccessPort formAccessPort;
     private final WorkspaceSecurity workspaceSecurity;
 
     public boolean isMember(Authentication authentication, UUID formId) {
-        return repository.findById(formId)
-                .map(form -> workspaceSecurity.isMember(authentication, form.getWorkspaceId()))
+        return formAccessPort.findWorkspaceId(formId)
+                .map(workspaceId -> workspaceSecurity.isMember(authentication, workspaceId))
                 .orElse(false);
     }
 
-    public boolean isOwner(Authentication authentication, UUID formId){
-        return repository.findById(formId)
-                .map(form -> workspaceSecurity.isOwner(authentication, form.getWorkspaceId()))
+    public boolean isOwner(Authentication authentication, UUID formId) {
+        return formAccessPort.findWorkspaceId(formId)
+                .map(workspaceId -> workspaceSecurity.isOwner(authentication, workspaceId))
                 .orElse(false);
     }
 
-    public boolean isCreator(Authentication authentication, UUID formId){
-        return  isOwner(authentication, formId)
-                ||
-                getCurrentUserId(authentication).map(currentUserId -> repository.existsByCreatorIdAndId(currentUserId, formId)).orElse(false);
+    public boolean isCreator(Authentication authentication, UUID formId) {
+        return isOwner(authentication, formId)
+                || getCurrentUserId(authentication)
+                .map(currentUserId -> formAccessPort.isCreator(formId, currentUserId))
+                .orElse(false);
     }
 
-    public Optional<UUID> getCurrentUserId(Authentication auth){
-        if(auth == null || !(auth.getPrincipal() instanceof CustomerUserDetails)) return Optional.empty();
-        return Optional.of(((CustomerUserDetails) auth.getPrincipal()).getId());
+    public Optional<UUID> getCurrentUserId(Authentication auth) {
+        if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedUser user)) {
+            return Optional.empty();
+        }
+        return Optional.of(user.getId());
     }
-
 }

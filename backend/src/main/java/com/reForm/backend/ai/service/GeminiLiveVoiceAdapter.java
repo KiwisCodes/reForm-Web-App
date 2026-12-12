@@ -1,12 +1,11 @@
 package com.reForm.backend.ai.service;
 
+import com.reForm.backend.ai.domain.AiSessionRole;
 import com.reForm.backend.ai.domain.TranscriptTurn;
-import com.reForm.backend.ai.event.FormLayoutModificationEvent;
 import com.reForm.backend.ai.event.SessionStateSnapshotEvent;
 import com.reForm.backend.ai.port.IAiVoiceAdapter;
 import com.reForm.backend.ai.tool.registry.ToolCallRegistry;
 import com.reForm.backend.ai.websocket.WebSocketSessionUtils;
-import com.reForm.backend.user.entity.Role;
 import jakarta.websocket.ContainerProvider;
 import jakarta.websocket.WebSocketContainer;
 import java.time.Instant;
@@ -15,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
@@ -52,6 +52,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 // Explicit bean name registration so AiVoiceAdapterFactory can resolve MODE_4 strategy dynamically
 @Component("geminiLiveVoiceAdapter")
+@Profile("!mock")
 @RequiredArgsConstructor
 public class GeminiLiveVoiceAdapter implements IAiVoiceAdapter {
 
@@ -72,7 +73,7 @@ public class GeminiLiveVoiceAdapter implements IAiVoiceAdapter {
         WebSocketSession safeClientSession = WebSocketSessionUtils.wrapSafeSession(clientSession);
         clientSession.getAttributes().put("safeClientSession", safeClientSession);
 
-        Role role = (Role) clientSession.getAttributes().get("role");
+        AiSessionRole role = (AiSessionRole) clientSession.getAttributes().get("role");
         String formId = (String) clientSession.getAttributes().get("formId");
         String requestedModelKey = (String) clientSession.getAttributes().get("modelKey");
 
@@ -107,7 +108,7 @@ public class GeminiLiveVoiceAdapter implements IAiVoiceAdapter {
     private class GoogleBidiWebSocketHandler extends AbstractWebSocketHandler {
         private final String userId;
         private final WebSocketSession clientSession;
-        private final Role role;
+        private final AiSessionRole role;
         private final String formId;
         private final String requestedModelKey;
 

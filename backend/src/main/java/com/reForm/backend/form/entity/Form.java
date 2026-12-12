@@ -1,6 +1,7 @@
 package com.reForm.backend.form.entity;
 
 import com.reForm.backend.core.domain.BaseEntity;
+import com.reForm.backend.form.dto.FormStatus;
 import com.reForm.backend.form.entity.block.AbstractBlock;
 import jakarta.persistence.*;
 import lombok.*;

@@ -1,202 +1,229 @@
-# reForm — Next-Gen AI-Powered Conversational Form Engine & Co-Builder
+# reForm — AI-Powered Conversational Form Engine & Co-Builder
 
 ![Java 21](https://img.shields.io/badge/Java-21-orange.svg?style=flat-square&logo=openjdk)
-![Spring Boot 3](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F.svg?style=flat-square&logo=springboot)
-![Next.js 16](https://img.shields.io/badge/Next.js-16.x-000000.svg?style=flat-square&logo=next.js)
-![React 19](https://img.shields.io/badge/React-19.x-61DAFB.svg?style=flat-square&logo=react)
-![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC.svg?style=flat-square&logo=tailwind-css)
-![Gemini Live API](https://img.shields.io/badge/Google_Gemini-2.0_Live_API-4285F4.svg?style=flat-square&logo=google)
-![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)
+![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F.svg?style=flat-square&logo=springboot)
+![Spring Modulith](https://img.shields.io/badge/Spring_Modulith-2.1-6DB33F.svg?style=flat-square&logo=spring)
+![Angular 21](https://img.shields.io/badge/Angular-21-DD0031.svg?style=flat-square&logo=angular)
+![PostgreSQL 15](https://img.shields.io/badge/PostgreSQL-15-4169E1.svg?style=flat-square&logo=postgresql)
+![Redis 7](https://img.shields.io/badge/Redis-7-DC382D.svg?style=flat-square&logo=redis)
 
-**reForm** is an enterprise-grade, real-time conversational form platform. It bridges static web forms with multi-modal AI agents powered by **Google Gemini 2.0 Live API** over low-latency WebSockets, Retrieval-Augmented Generation (RAG), dynamic schema reflection, and multi-agent workflow orchestration.
+**reForm** is an omni-modal form platform that combines static form blocks with real-time conversational AI form filling and voice-driven form building over WebSockets.
 
 ---
 
-## 📸 Key Capabilities & 4-Mode Spectrum
+## 4-Mode Architecture
 
-reForm introduces a unified 4-mode architecture allowing forms to transition seamlessly from traditional inputs to full real-time voice conversations.
-
-| Mode | Name | Interface | Engine & Pipeline |
+| Mode | Name | Interface | Pipeline |
 | :--- | :--- | :--- | :--- |
-| **Mode 1** | **Static Form Engine** | Standard Web UI | Dynamic Schema-Driven React 19 UI with real-time field validation. |
-| **Mode 2** | **Chat Assistant (Copilot)** | Text Assistant Drawer | Contextual LLM assistant guiding users through complex form completion via text. |
-| **Mode 3** | **Cascaded Voice Agent** | Voice Input / Output | STT $\rightarrow$ LLM $\rightarrow$ TTS cascade pipeline with VAD & barge-in support. |
-| **Mode 4** | **Native Gemini Live Agent** | Bidirectional Audio (16kHz PCM) | Low-latency WebSockets connected directly to Google Gemini Live API with real-time tool calling & dynamic layout mutations. |
+| **Mode 1** | **Static Form Engine** | Standard Web UI | Schema-driven form rendering and REST submission validation |
+| **Mode 2** | **Chat Assistant (Copilot)** | Text Drawer | Stateless Gemini Flash REST reasoning with tool calls |
+| **Mode 3** | **Cascaded Voice Agent** | Voice I/O | Deepgram STT -> Gemini Flash REST -> Cartesia TTS (with barge-in) |
+| **Mode 4** | **Native Gemini Live Agent** | Bidirectional Audio (16kHz PCM) | Direct WebSocket proxy to Gemini Multimodal Live API with tool calling |
 
 ---
 
-## 🏗️ System Architecture & Twin-Socket Model
+## Modular Monolith Structure (Backend)
 
-reForm utilizes a **Twin-Socket Memory Model** inside Spring Boot. The backend acts as a secure bidirectional proxy between the browser Web Audio API and the Google Gemini Bidi WebSocket protocol, enforcing authentication, rate-limiting, and per-session dynamic logging.
+The Spring Boot backend is structured as a **Spring Modulith** modular monolith under `com.reForm.backend`, with module boundaries verified automatically in `ModuleArchitectureTests`:
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Client (Web Audio API)
-    participant Spring as Spring Boot Proxy (Twin-Socket)
-    participant Redis as Redis / Bucket4j
-    participant Gemini as Google Gemini Live API
-
-    User->>Spring: WebSocket Connect (JWT Auth & Handsake)
-    Spring->>Redis: Check Rate Limit & Active Session Quotas
-    Redis-->>Spring: Allow Request
-    Spring->>Gemini: Establish Bidi WebSocket Connection
-    Gemini-->>Spring: Connection Established (200 OK)
-
-    loop Real-time Audio Stream
-        User->>Spring: Send 16kHz 16-bit Mono PCM Audio Chunks
-        Spring->>Gemini: Forward Audio Chunks & Context Frame
-        Gemini-->>Spring: Stream 24kHz PCM Audio & Text Transcripts
-        Spring-->>User: Playback Audio & Render Streaming Transcripts
-    end
-
-    opt Function Calling / Form Mutation
-        Gemini->>Spring: Bidi ToolCall Event (FormLayoutModification)
-        Spring->>Spring: Mutate Form State & Dispatch Layout Event
-        Spring-->>User: Real-Time Dynamic Form UI Update
-    end
-```
+- `core` (`OPEN` shared kernel): `BaseEntity`, `JsonbConverter`, `AuthenticatedUser`, domain exceptions, and Redis/Bucket4j rate limiting.
+- `user`: User accounts, workspaces, and auth/access ports (`IUserService`, `IWorkspaceService`, `IUserAuthPort`, `IWorkspaceAccessPort`).
+- `form`: Form builder, public rendering, block schema polymorphism (`StaticBlock`, `ConversationalBlock`), AI agent profiles, and ports (`IFormBuilderService`, `IFormRenderingService`, `IFormQueryPort`, `IFormAccessPort`, `IFormAiPort`).
+- `submission`: Form submission validation, AI transcript persistence, and creator submission queries (`ISubmissionProcessor`).
+- `auth`: JWT authentication, Spring Security filter chain, `WorkspaceSecurity`, and `FormSecurity`.
+- `ai`: Twin-socket WebSocket proxy (`VoiceSyncWSHandler`), voice/LLM adapters (real + `mock` profile), tool handlers, `SessionStateAgent`, and `LayoutAgent`.
 
 ---
 
-## 🚀 Key Features
-
-* **Multi-Modal Gemini Live Integration (Mode 4)**: Direct bi-directional WebSocket streaming supporting 16kHz PCM audio input and 24kHz PCM audio output.
-* **AI Form Co-Builder & Dynamic Reflection**: Build and modify forms dynamically via natural conversational prompts using reflection-based JSON attribute pipelines.
-* **Distributed Rate Limiting**: Tiered rate-limiting powered by **Bucket4j** and **Redis** (Anonymous, Form Filler, Form Builder, and Admin tiers).
-* **BYOK & Enterprise Security**: Bring-Your-Own-Key model support, JWT handshake interceptor, and secure token validation guards.
-* **Dynamic Per-Session Logging**: Isolated, per-session Logback auditing (`logback-spring.xml`) for detailed execution trace and event analytics.
-
----
-
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Backend
-* **Language & Runtime**: Java 21 (LTS)
-* **Framework**: Spring Boot 3.x, Spring WebFlux, Spring WebSocket
-* **Security & Auth**: Spring Security, JWT (JSON Web Tokens)
-* **Rate Limiting & Caching**: Bucket4j, Redis (Lettuce Client)
-* **Database**: PostgreSQL 15, Spring Data JPA
-* **Logging**: Logback, SLF4J
+- **Runtime & Framework**: Java 21 (bytecode target), Spring Boot 4.1.0, Spring Modulith 2.1.3
+- **Web & Realtime**: Spring Web MVC, Spring WebSocket, Spring WebFlux (`WebClient`)
+- **Security**: Spring Security, JWT (`jjwt`)
+- **Database & Cache**: PostgreSQL 15 (Spring Data JPA + JSONB, Liquibase migrations), Redis 7 (Lettuce + Bucket4j)
+- **Mapping & Docs**: MapStruct, Lombok, Springdoc OpenAPI (`/swagger-ui.html`)
 
 ### Frontend
-* **Framework**: Next.js 16 (App Router)
-* **UI Library**: React 19, TypeScript
-* **Styling**: Tailwind CSS v4
-* **Audio & Real-time**: Web Audio API (`AudioContext`, `ScriptProcessorNode`, PCM ArrayBuffer processing)
+- **Framework**: Angular 21 LTS (standalone, zoneless, `@angular/core`, `@angular/router`, `@angular/forms`)
+- **Language**: TypeScript 5.9 (`strict: true`, `strictTemplates: true`)
+- **Styling**: SCSS with layered CSS (`_layers.scss`, `_tokens.scss`, `_reset.scss`, `_utilities.scss`)
+- **Dev Proxy**: `proxy.conf.json` forwarding `/api` and `/ws` to `http://localhost:8080`
+- **Testing & Tooling**: Vitest (`@angular/build:unit-test`), ESLint (`angular-eslint`), Prettier
 
 ---
 
-## 💻 Prerequisites
+## Prerequisites
 
-Ensure you have the following installed on your machine before setup:
-* **Java**: JDK 21+
-* **Node.js**: Node 20+
-* **Docker & Docker Compose**: (For PostgreSQL & Redis)
-* **Gemini API Key**: Obtain a key from [Google AI Studio](https://aistudio.google.com/)
+- **Java**: JDK 21+
+- **Node.js**: Node 20+ and npm 10+
+- **Docker**: Docker Desktop / Docker Compose (for local PostgreSQL & Redis)
 
 ---
 
-## 🏁 Quick Start Guide
+## Quick Start
 
-### 1. Repository Setup
+### 1. Start Dev Containers (PostgreSQL & Redis)
 ```bash
-git clone https://github.com/KiwisCodes/reForm-Web-App.git
-cd reForm-Web-App
+./scripts/start_dev_containers.sh up
+```
+Useful container commands:
+- `./scripts/start_dev_containers.sh status` — check container health
+- `./scripts/start_dev_containers.sh logs` — tail Postgres & Redis logs
+- `./scripts/start_dev_containers.sh down` — stop containers (keeps volumes)
+- `./scripts/start_dev_containers.sh reset` — stop containers and wipe volumes
+
+Default local endpoints:
+- PostgreSQL: `localhost:5432` (`reform_db`, user `postgres`, password `password`)
+- Redis: `localhost:6379`
+
+Database schema migrations are managed by **Liquibase** (`backend/src/main/resources/db/changelog/db.changelog-master.yaml`) with `spring.jpa.hibernate.ddl-auto: validate` — migrations run automatically on backend startup. *(If you have an older local DB created before Liquibase, run `./scripts/start_dev_containers.sh reset && ./scripts/start_dev_containers.sh up`.)*
+
+### 2. Environment Variables & Backend Startup
+
+Copy [`.env.example`](.env.example) to `.env` if you want a local env file (`.env` is gitignored — never commit real keys):
+```bash
+cp .env.example .env
 ```
 
-### 2. Infrastructure Setup (Database & Redis)
-Spin up PostgreSQL and Redis containers using Docker Compose:
+#### Option A: Mock Mode (No API Keys Required)
+Runs simulated REST and WebSocket AI/voice adapters (`MockGeminiFlashRestService`, `MockGeminiLiveVoiceAdapter`, `MockCascadedVoiceAdapter`):
 ```bash
 cd backend
-docker-compose up -d
+SPRING_PROFILES_ACTIVE=mock ./mvnw spring-boot:run
 ```
-* PostgreSQL: `localhost:5432` (`reform_db`)
-* Redis: `localhost:6379`
 
-### 3. Backend Environment & Launch
-Set up your Gemini API key and run the Spring Boot backend:
+#### Option B: Live AI Mode (With Real API Keys)
 ```bash
+cd backend
 export GEMINI_API_KEY="your-google-gemini-api-key"
-export JWT_SECRET_KEY="your-256bit-super-secure-jwt-secret"
+export DEEPGRAM_API_KEY="your-deepgram-api-key"   # needed for Mode 3 STT
+export CARTESIA_API_KEY="your-cartesia-api-key"   # needed for Mode 3 TTS
+export JWT_SECRET_KEY="your-base64url-256bit-secret"
 
 ./mvnw spring-boot:run
 ```
-> The backend server will start on `http://localhost:8080` (WebSocket endpoint: `ws://localhost:8080/ws/v1/voice`).
+- HTTP API: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- WebSocket endpoint: `ws://localhost:8080/ws/v1/voice`
 
-### 4. Frontend Environment & Launch
-In a new terminal window, navigate to `frontend`:
+*(Note: `app.cors.allowed-origins` defaults to `http://localhost:3000`; set `CORS_ALLOWED_ORIGINS=http://localhost:4200` when running Angular dev server on port `4200`.)*
+
+### 3. Run the Frontend
 ```bash
 cd frontend
 npm install
-npm run dev
+npm start
 ```
-> The Next.js frontend app will launch at `http://localhost:3000`.
+The Angular dev server starts at `http://localhost:4200` and proxies `/api` and `/ws` requests to `http://localhost:8080` via `proxy.conf.json`.
 
 ---
 
-## 🛡️ Security & Rate Limiting Tiers
-
-Rate limits are dynamically enforced per IP / User token via **Bucket4j + Redis**:
-
-| Tier | Capacity | Refill Tokens | Refill Period |
-| :--- | :---: | :---: | :---: |
-| **ANONYMOUS** | 10 req | 2 tokens | 10 seconds |
-| **FORM_FILLER** | 30 req | 5 tokens | 10 seconds |
-| **FORM_BUILDER** | 60 req | 10 tokens | 10 seconds |
-| **ADMIN** | 120 req | 20 tokens | 10 seconds |
-
----
-
-## 📂 Repository Structure
+## Repository Structure
 
 ```text
 reForm-Web-App/
-├── .gitignore                  # Root Git ignore configuration
-├── README.md                   # Project documentation
-├── backend/                    # Java Spring Boot 3 Backend
-│   ├── docker-compose.yml      # Infrastructure (PostgreSQL 15 & Redis 7)
-│   ├── pom.xml                 # Maven build dependencies
-│   ├── knowledge/              # Technical specs & architectural documentation
+├── .env.example                # Local env vars template (copy to .env; never commit .env)
+├── .gitignore                  # Ignores .env, .idea/, node_modules/, target/, logs/
+├── AGENTS.md                   # Operating manual for AI coding agents & harnesses
+├── README.md
+├── docs/
+│   ├── README.md               # Docs index, traceability, & /diagram-design conventions
+│   ├── MAINTENANCE_GUIDE.md    # Pre-flight setup checklist (containers, migrations, env) & troubleshooting
+│   ├── PROGRAMMING_GUIDELINES.md # Developer handbook (clean code, branching, rules, testing)
+│   ├── planning/               # Nested Roadmap -> Feature -> User Story -> Task Breakdown + templates
+│   ├── analysis/               # Detail analysis docs + TEMPLATE.md
+│   ├── architecture/           # ADRs, design/interface templates, & auto-generated openapi.json
+│   ├── data-models/            # Logical (LDM) & Physical (PDM) templates
+│   ├── diagrams/               # HTML/SVG/PNG visuals generated with /diagram-design
+│   └── knowledge/              # Engineering guides & weekly implementation notes
+├── scripts/
+│   ├── start_dev_containers.sh # Start/stop PostgreSQL & Redis dev containers
+│   └── run_all_tests.sh        # Unified test runner script
+├── backend/
+│   ├── docker-compose.yml      # PostgreSQL 15 & Redis 7 services
+│   ├── pom.xml                 # Spring Boot 4.1 + Spring Modulith 2.1
 │   └── src/
 │       ├── main/java/com/reForm/backend/
-│       │   ├── ai/             # Gemini Live, WebSockets, Agents, & RAG
-│       │   ├── auth/           # Security, JWT, & Handshake Interceptors
-│       │   ├── core/           # Rate Limiting & Interceptors
-│       │   ├── form/           # Form entities, DTOs, & Services
-│       │   ├── submission/     # Form submission processing
-│       │   └── user/           # User management
+│       │   ├── ai/             # WebSocket proxy, real/mock AI adapters, agents, tools
+│       │   ├── auth/           # Security config, JWT, workspace/form access checks
+│       │   ├── config/         # Async & OpenAPI configuration
+│       │   ├── core/           # Shared kernel (BaseEntity, exceptions, rate limiting)
+│       │   ├── form/           # Form authoring, block model, AI profiles, ports
+│       │   ├── submission/     # Submission processing & workspace queries
+│       │   └── user/           # User & workspace management
 │       └── main/resources/
-│           ├── application.yml # Core configuration
-│           └── logback-spring.xml # Dynamic per-session logback rules
-└── frontend/                   # Next.js 16 Frontend App
-    ├── package.json            # NPM dependencies & scripts
-    ├── next.config.ts          # Next.js configuration
+│           ├── application.yml
+│           ├── application-mock.yml
+│           ├── logback-spring.xml
+│           └── db/changelog/   # Liquibase master & versioned SQL migrations
+└── frontend/                   # Angular 21 LTS web application
+    ├── angular.json
+    ├── package.json
+    ├── proxy.conf.json         # Dev proxy (/api & /ws -> localhost:8080)
     └── src/
+        ├── environments/       # Prod & dev environment configs
+        ├── styles/             # Layered SCSS tokens, reset, utilities
         └── app/
-            ├── page.tsx        # Mode 4 Live Voice Agent Tester & Dynamic Form UI
-            └── layout.tsx      # Root layout
+            ├── app.config.ts   # Root providers (router, HttpClient, interceptors)
+            ├── app.routes.ts   # Top-level lazy feature routes
+            ├── core/           # Auth guards/interceptors, HTTP error handling, config, models
+            ├── shared/         # Reusable components, directives, pipes, utils
+            └── features/       # Lazy-loaded feature modules:
+                ├── auth/
+                ├── workspace/
+                ├── form-builder/
+                ├── form-runner/
+                └── submissions/
 ```
 
 ---
 
-## 🧪 Testing & Verification
+## Testing & Verification
 
 ### Backend Tests
-Execute unit and integration tests:
+Run the Spring Modulith boundary verification, mock profile tests, and unit/context tests:
 ```bash
 cd backend
 ./mvnw test
 ```
+Key architectural & profile checks:
+- `ModuleArchitectureTests`: verifies `ApplicationModules.of(BackendApplication.class).verify()` (no cycles, no cross-module entity/repository leaks).
+- `MockProfileContextTests` & `MockAiAdaptersTest`: verifies `@Profile("mock")` wiring and simulated REST/WebSocket flows without external API keys.
 
-### WebSocket Voice Agent Verification
-1. Start Backend (`:8080`) and Frontend (`:3000`).
-2. Open `http://localhost:3000` in your browser.
-3. Click **Unlock Audio**, then **Connect WebSocket**.
-4. Activate Microphone to interact with the **Gemini 2.0 Live Voice Agent**.
+### Frontend Checks & Tests
+```bash
+cd frontend
+npm test            # Vitest unit tests
+npm run lint        # ESLint across TypeScript & HTML templates
+npm run typecheck   # Strict TypeScript check
+npm run build       # Production build check
+```
 
 ---
 
-## 📄 License
+## Documentation & Diagramming (`/diagram-design`)
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+- **[`docs/MAINTENANCE_GUIDE.md`](docs/MAINTENANCE_GUIDE.md)** — Pre-flight checklist before clicking Run (dev containers, Liquibase migrations, `mock`/live profiles, IDE setup, troubleshooting)
+- **[`docs/PROGRAMMING_GUIDELINES.md`](docs/PROGRAMMING_GUIDELINES.md)** — Engineering handbook for human developers (clean code, branching strategy, modular monolith/DDD do's & don'ts, Angular 21, testing)
+- **[`AGENTS.md`](AGENTS.md)** — Operating manual for AI coding agents and automated harnesses (module map, invariants, per-feature playbooks, scripts, hard guardrails)
+
+All project documentation lives as Markdown under [`docs/`](docs/README.md) with starter templates in every folder:
+- **[`docs/planning/`](docs/planning/README.md)** — Nested `Roadmap Item -> Feature -> User Story -> Task Breakdown` folders + `_templates/`
+- **`docs/analysis/`** — Detail analysis ([`TEMPLATE.md`](docs/analysis/TEMPLATE.md))
+- **`docs/architecture/`** — Architecture designs ([`TEMPLATE-DESIGN.md`](docs/architecture/TEMPLATE-DESIGN.md)), ADRs ([`TEMPLATE-ADR.md`](docs/architecture/TEMPLATE-ADR.md)), external interfaces ([`TEMPLATE-EXTERNAL-INTERFACE.md`](docs/architecture/TEMPLATE-EXTERNAL-INTERFACE.md)), and auto-generated [`openapi.json`](docs/architecture/openapi.json)
+- **`docs/data-models/`** — Logical ([`TEMPLATE-LOGICAL.md`](docs/data-models/TEMPLATE-LOGICAL.md)) & Physical ([`TEMPLATE-PHYSICAL.md`](docs/data-models/TEMPLATE-PHYSICAL.md)) data model templates
+- **[`docs/diagrams/`](docs/diagrams/README.md)** — Interactive `.html` diagrams (and optional `.png`/`.svg` exports) linked from Markdown docs
+- **`docs/knowledge/`** — Existing engineering deep-dives (`pth/`, `tdt/`)
+
+### Auto-Generating `openapi.json`
+`docs/architecture/openapi.json` is automatically generated by `springdoc-openapi-maven-plugin` during Maven `verify` (booting the app in `mock` profile on port `18080`, fetching `/v3/api-docs`, and stopping cleanly):
+```bash
+cd backend
+./mvnw verify
+```
+
+### Installing & Using `/diagram-design` (Required for Diagrams)
+Everyone contributing to this repo should install and use the **`diagram-design`** skill:
+- **Skill Repo:** https://github.com/cathrynlavery/diagram-design
+- **Usage:** Invoke **`/diagram-design`** in your AI IDE/CLI, save the generated `.html` (and any `.png`/`.svg` export) in `docs/diagrams/`, and link/embed it in the matching Markdown doc (see [`docs/README.md`](docs/README.md) for which diagram type fits each doc).
