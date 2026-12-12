@@ -38,7 +38,16 @@ class SessionContextServiceToolDeclarationTest {
 
         assertThat(tools).isNotEmpty();
 
-        Map<String, Object> endSessionTool = tools.stream()
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> declarations = tools.stream()
+                .map(group -> (List<Map<String, Object>>) group.get("functionDeclarations"))
+                .filter(java.util.Objects::nonNull)
+                .flatMap(List::stream)
+                .toList();
+
+        assertThat(declarations).isNotEmpty();
+
+        Map<String, Object> endSessionTool = declarations.stream()
                 .filter(t -> "endSession".equals(t.get("name")))
                 .findFirst()
                 .orElse(null);

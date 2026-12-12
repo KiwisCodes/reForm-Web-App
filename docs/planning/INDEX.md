@@ -19,7 +19,7 @@ Single source of truth for all sequential planning identifiers.
 | **Roadmap Item (`RM`)** | `RM-000000` | `RM-000000` |
 | **Feature (`FEAT`)** | `FEAT-000000` | `FEAT-000000` |
 | **User Story (`US`)** | `US-000000` | `US-000000` |
-| **Task (`TASK`)** | `TASK-000000` | `TASK-000002` |
+| **Task (`TASK`)** | `TASK-000000` | `TASK-000003` |
 
 ---
 
@@ -53,3 +53,4 @@ Single source of truth for all sequential planning identifiers.
 | :--- | :--- | :--- | :--- | :--- |
 | `TASK-000000` | — *(Foundation)* | Modular monolith boundaries, mock AI profile, Liquibase, OpenAPI, & docs foundation | `Done` | Initial baseline commit |
 | `TASK-000001` | — *(DevOps/Docs)* | Configure GitHub Actions CI, issue templates, & refined User Story AC tables | `Done` | [Issue #7](https://github.com/KiwisCodes/reForm-Web-App/issues/7) |
+| `TASK-000002` | — *(Bugfix/Test)* | Unwrap `functionDeclarations` in `SessionContextServiceToolDeclarationTest` | `Done` | [Issue #8](https://github.com/KiwisCodes/reForm-Web-App/issues/8) |
