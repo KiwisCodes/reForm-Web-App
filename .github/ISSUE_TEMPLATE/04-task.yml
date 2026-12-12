@@ -1,0 +1,31 @@
+name: Task Breakdown (TASK-XXXXXX)
+description: Concrete implementation task (claim ID from docs/planning/INDEX.md)
+title: "TASK-000000: "
+labels: ["task"]
+body:
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID & Parent User Story
+      placeholder: "TASK-000001 (Parent: US-000000)"
+    validations:
+      required: true
+  - type: textarea
+    id: blocks
+    attributes:
+      label: Task Breakdown Blocks & Target Files
+      placeholder: |
+        - Block B-1: ...
+        - Files: ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done
+      options:
+        - label: Unit tests added/updated
+        - label: ModuleArchitectureTests passes
+        - label: Liquibase migration added (if DB changed)
+        - label: Mock profile works without API keys
+        - label: OpenAPI regenerated via ./mvnw verify (if REST changed)

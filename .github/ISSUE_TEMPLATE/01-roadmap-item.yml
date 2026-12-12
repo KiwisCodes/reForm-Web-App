@@ -1,0 +1,35 @@
+name: Roadmap Item (RM-XXXXXX)
+description: Broadest product/engineering initiative (claim ID from docs/planning/INDEX.md)
+title: "RM-000000: "
+labels: ["roadmap"]
+body:
+  - type: input
+    id: rm_id
+    attributes:
+      label: Roadmap ID
+      description: Claim next isolated RM-XXXXXX ID from docs/planning/INDEX.md
+      placeholder: RM-000000
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement & Business Goal
+      description: Why are we investing in this initiative, and what outcome defines success?
+    validations:
+      required: true
+  - type: textarea
+    id: kpis
+    attributes:
+      label: Success Metrics (KPIs) & Scope
+      placeholder: |
+        - KPI 1: ...
+        - In Scope: ...
+        - Out of Scope: ...
+    validations:
+      required: true
+  - type: input
+    id: doc_link
+    attributes:
+      label: Planning Doc Path
+      placeholder: docs/planning/RM-000000-<slug>/roadmap-item.md

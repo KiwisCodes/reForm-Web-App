@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Planning Hierarchy & ID Registry
+    url: https://github.com/KiwisCodes/reForm-Web-App/blob/main/docs/planning/README.md
+    about: Read docs/planning/README.md and claim the next 000000 ID from docs/planning/INDEX.md

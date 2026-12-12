@@ -1,0 +1,74 @@
+name: User Story (US-XXXXXX)
+description: Refined vertical user slice with Description, Functional & Non-Functional AC tables, and test strategy (claim ID from docs/planning/INDEX.md)
+title: "US-000000: "
+labels: ["user-story"]
+body:
+  - type: input
+    id: us_id
+    attributes:
+      label: User Story ID & Parent Feature
+      placeholder: "US-000000 (Parent: FEAT-000000)"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description (User Story, Context, Scope & Preconditions)
+      description: Follow docs/planning/_templates/user-story.template.md and docs/planning/README.md (Refinement Guide).
+      value: |
+        ### User Story Statement
+        - **As a** <role>,
+        - **I want** <action>,
+        - **so that** <measurable outcome>.
+
+        ### Context & Problem
+        <Why this story matters now>
+
+        ### Scope & Preconditions
+        - **Preconditions:** <auth/role, seed state, prerequisites>
+        - **In Scope:** <what is included>
+        - **Out of Scope:** <what is excluded>
+
+        ### UI / UX & API Notes
+        - **Frontend:** `frontend/src/app/features/...`
+        - **Backend / WS:** `/api/v1/...` or `/ws/...`
+        - **Mock Profile:** <behavior under SPRING_PROFILES_ACTIVE=mock>
+    validations:
+      required: true
+  - type: textarea
+    id: functional_ac
+    attributes:
+      label: Functional Acceptance Criteria (with How to Test)
+      description: Every row must specify Given/When/Then, Observable Proof, and How to Test (Unit Test | Integration Test | Architecture / Static Check | Contract / API Test | E2E Test | Manual Test).
+      value: |
+        | AC ID | Category | Scenario (Given / When / Then) | Expected Result / Observable Proof | How to Test |
+        | :--- | :--- | :--- | :--- | :--- |
+        | `AC-F1` | Happy Path | **Given** ... **When** ... **Then** ... | ... | `Integration Test` + `Unit Test` |
+        | `AC-F2` | Validation / Edge Case | **Given** ... **When** ... **Then** ... | ... | `Unit Test` |
+        | `AC-F3` | Authorization / Isolation | **Given** ... **When** ... **Then** ... | ... | `Integration Test` |
+        | `AC-F4` | Failure / Fallback | **Given** ... **When** ... **Then** ... | ... | `Unit Test` + `Manual Test` |
+    validations:
+      required: true
+  - type: textarea
+    id: non_functional_ac
+    attributes:
+      label: Non-Functional Acceptance Criteria (with How to Test)
+      description: Include Security, Performance/Concurrency, Architecture/Liquibase/Mock parity, Accessibility, and Observability as applicable.
+      value: |
+        | AC ID | Quality Attribute | Requirement / Threshold (Given / When / Then) | Verification Metric / Constraint | How to Test |
+        | :--- | :--- | :--- | :--- | :--- |
+        | `AC-N1` | Security & Multi-Tenancy | **Given** ... **When** ... **Then** ... | `AuthenticatedUser`, `@PreAuthorize`, `workspaceId` scoped | `Integration Test` |
+        | `AC-N2` | Performance / Non-Blocking | **Given** ... **When** ... **Then** ... | Target latency / no blocking WS thread | `Integration Test` / `Manual Test` |
+        | `AC-N3` | Architecture & Mock Parity | **Given** build/test runs **When** verifying modules & schema **Then** checks pass | `ModuleArchitectureTests`, Liquibase, `mock` profile | `Architecture / Static Check` |
+        | `AC-N4` | Accessibility & Frontend Quality | **Given** UI changes **When** linting/navigating **Then** accessible & type-safe | `npm run lint`, `typecheck`, keyboard nav | `Architecture / Static Check` + `Manual Test` |
+    validations:
+      required: true
+  - type: checkboxes
+    id: refinement_ready
+    attributes:
+      label: Refinement Checklist (Definition of Ready)
+      options:
+        - label: Description, preconditions, and out-of-scope boundaries are clear
+        - label: Functional and Non-Functional AC tables are complete and testable
+        - label: Every AC row defines its test level in the How to Test column
+        - label: Story is small enough for a 1-3 day vertical slice (or split if larger)

@@ -10,7 +10,7 @@ All IDs are **6-digit zero-padded**, starting at `000000`, with **isolated count
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Roadmap Item** | Broadest (Quarter / Initiative) | `RM-000000-<slug>/roadmap-item.md` | Why we are investing, target outcomes/KPIs, scope boundaries, milestones | `timeline`, `gantt`, or `quadrant` |
 | **2. Feature** | Deliverable capability | `RM-000000-<slug>/FEAT-000000-<slug>/feature.md` | What capability ships, architecture/data impact, acceptance overview | `story-map` or `user-journey` |
-| **3. User Story** | Vertical user slice | `.../US-000000-<slug>/user-story.md` | Who gets value, Given/When/Then acceptance criteria, edge cases | `flowchart` or `sequence` |
+| **3. User Story** | Vertical user slice | `.../US-000000-<slug>/user-story.md` | Description (scope/preconditions), Functional & Non-Functional AC tables + test plan (`How to Test`) | `flowchart` or `sequence` |
 | **4. Task Breakdown** | Engineering execution & blocks | `.../TASK-000000-<slug>.md` | Traceable task breakdown blocks: inputs/outputs, files/modules touched, tests, DoD | **Block Decomposition Tree** (`tree`) |
 
 ## Folder Layout
@@ -33,6 +33,38 @@ docs/planning/
             ├── TASK-000001-form-ai-port.md
             └── TASK-000002-angular-canvas-sync.md
 ```
+
+---
+
+## How to Refine a User Story (`Draft -> Refining -> Ready`)
+
+Refinement (often run as a **Three Amigos** check between Product, Engineering, and QA) turns a rough idea into an unambiguous, testable vertical slice **before** coding begins. Use [`_templates/user-story.template.md`](./_templates/user-story.template.md) and follow these 5 steps:
+
+1. **Clarify the Description:**
+   - Write the **User Story Statement** (`As a / I want / so that`), **Context & Problem**, **Preconditions**, explicit **In Scope / Out of Scope** boundaries, and **UI / API / `mock` profile notes**.
+2. **Define Functional Acceptance Criteria (Table):**
+   - List each scenario in `Given / When / Then` format inside the **Functional Acceptance Criteria** table (`AC-F1`, `AC-F2`, ...).
+   - Cover at minimum: **Happy Path**, **Validation & Edge Cases**, **Authorization & Workspace Isolation**, and **Failure / Timeout / Fallback**.
+3. **Define Non-Functional Acceptance Criteria (Table):**
+   - List measurable quality requirements in the **Non-Functional Acceptance Criteria** table (`AC-N1`, `AC-N2`, ...):
+     - **Security & Multi-Tenancy** (`AuthenticatedUser`, `@PreAuthorize`, `workspaceId` scoping)
+     - **Performance & Concurrency** (latency target, non-blocking WebSocket threads / `@Async`)
+     - **Architecture & Data Integrity** (`ModuleArchitectureTests`, Liquibase + `ddl-auto: validate`, `SPRING_PROFILES_ACTIVE=mock`)
+     - **Accessibility & Frontend Quality** (keyboard navigation, `eslint` a11y, strict TypeScript)
+     - **Observability & Error Handling** (structured `ProblemDetail`, MDC logging)
+4. **Assign `How to Test` in the Last Column of Every AC Row:**
+   - Every Functional and Non-Functional AC row must specify how it will be verified using one or more defined test levels:
+     - `Unit Test` (JUnit 5 + Mockito / Vitest)
+     - `Integration Test` (`@SpringBootTest`, Postgres/Redis, `MockMvc`, `MockProfileContextTests`)
+     - `Architecture / Static Check` (`ModuleArchitectureTests`, `npm run typecheck`, `npm run lint`, `npm run build`, `./mvnw verify`)
+     - `Contract / API Test` (`docs/architecture/openapi.json`, Bruno, Swagger UI, WebSocket schemas)
+     - `E2E Test` (full browser -> API -> DB journey)
+     - `Manual Test` (exploratory UI/voice/a11y verification with documented steps)
+5. **Split if Too Big & Create Task Breakdowns:**
+   - If a story takes more than ~1–3 days or bundles independent user outcomes, split it into smaller vertical `US-XXXXXX` slices.
+   - Once the **Refinement Checklist (Definition of Ready)** passes, mark the story `Ready` and create `TASK-XXXXXX-<slug>.md` breakdowns inside its folder.
+
+---
 
 ## How Production Teams Keep This Lightweight
 
