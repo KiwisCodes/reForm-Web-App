@@ -19,7 +19,7 @@ Single source of truth for all sequential planning identifiers.
 | **Sprint (`SPRINT`)** | `SPRINT-000000` | `SPRINT-000002` |
 | **Roadmap Item (`RM`)** | `RM-000000` | `RM-000004` |
 | **User Story (`US`)** | `US-000000` | `US-000001` |
-| **Task (`TASK`)** | `TASK-000000` | `TASK-000009` |
+| **Task (`TASK`)** | `TASK-000000` | `TASK-000010` |
 
 ---
 
@@ -64,3 +64,4 @@ Single source of truth for all sequential planning identifiers.
 | `TASK-000006` | `US-000000` | Remove unplanned AI/rate-limit modules, add DB rollbacks, update handbooks, & draft `SPRINT-000001` | `Done` | [TASK-000006](./SPRINT-000000-foundation/RM-000000-platform-foundation/US-000000-repo-ci-and-docs-workflow/tasks/TASK-000006-cleanup-sprint-hierarchy-and-sprint1-plan.md) / [Issue #23](https://github.com/KiwisCodes/reForm-Web-App/issues/23) (`1a9e05b`) |
 | `TASK-000007` | `US-000000` | Fix GitHub Project hierarchy & document planning + GitHub Project UI/`gh` CLI workflows | `Done` | [TASK-000007](./SPRINT-000000-foundation/RM-000000-platform-foundation/US-000000-repo-ci-and-docs-workflow/tasks/TASK-000007-fix-github-project-hierarchy-and-docs.md) / [Issue #24](https://github.com/KiwisCodes/reForm-Web-App/issues/24) (`51ee7a4`) |
 | `TASK-000008` | `US-000000` | Streamline planning hierarchy to 4 levels (`Sprint -> RM -> US -> TASK`) | `Done` | [TASK-000008](./SPRINT-000000-foundation/RM-000000-platform-foundation/US-000000-repo-ci-and-docs-workflow/tasks/TASK-000008-streamline-planning-to-4-levels.md) / [Issue #25](https://github.com/KiwisCodes/reForm-Web-App/issues/25) |
+| `TASK-000009` | `US-000000` | Enable production CI, JaCoCo/Vitest coverage gates, `main` ruleset & merged branch cleanup | `Done` | [TASK-000009](./SPRINT-000000-foundation/RM-000000-platform-foundation/US-000000-repo-ci-and-docs-workflow/tasks/TASK-000009-production-ruleset-ci-and-coverage.md) / [Issue #26](https://github.com/KiwisCodes/reForm-Web-App/issues/26) |

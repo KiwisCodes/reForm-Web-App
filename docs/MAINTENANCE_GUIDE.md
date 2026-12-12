@@ -174,11 +174,16 @@ cd backend
 This boots the backend in `mock` profile on port `18080`, generates `docs/architecture/openapi.json`, and stops cleanly. **Never hand-edit `openapi.json`.**
 
 ### CI/CD Maintenance (GitHub, Projects & Rulesets)
-- **CI Workflow (`.github/workflows/ci.yml`):** Currently runs on manual `workflow_dispatch` (with `push` / `pull_request` triggers ready to uncomment when enabling automatic PR CI):
+- **CI Workflow (`.github/workflows/ci.yml`):** Automatically runs on `push` to `main`, `pull_request` targeting `main`, and manual `workflow_dispatch`:
   - **Branch Name Gate (`Branch Name Convention`):** Runs on `pull_request` to enforce `<prefix>/TASK-XXXXXX-<short-kebab-name>`.
-  - **Backend (`Backend (Spring Boot + Modulith + Liquibase)`):** Postgres 15 & Redis 7 service containers + `./mvnw test` (`ModuleArchitectureTests`, `BackendApplicationTests`, Liquibase + `ddl-auto: validate`).
-  - **Frontend (`Frontend (Angular 21 Typecheck, Lint, Test, Build)`):** Node 22 + `npm ci`, `typecheck`, `lint`, `test`, and `build`.
-- **`main` Branch Ruleset (`Protect main branch`):** Saved in **Settings -> Rules -> Rulesets** (can be toggled between **Disabled** and **Active**) to block deletions/force-pushes, require a Pull Request, require the branch to be up-to-date with `main`, and require the CI checks above to pass.
+  - **Backend (`Backend (Spring Boot + Modulith + Liquibase)`):** Postgres 15 & Redis 7 service containers + `./mvnw test` (`ModuleArchitectureTests`, `BackendApplicationTests`, Liquibase + `ddl-auto: validate`, and JaCoCo coverage report/check) + uploads `backend-jacoco-coverage`.
+  - **Frontend (`Frontend (Angular 21 Typecheck, Lint, Test, Build)`):** Node 22 + `npm ci`, `typecheck`, `lint`, `format:check`, `test:coverage` (Vitest V8), `build` + uploads `frontend-vitest-coverage`.
+- **`main` Branch Ruleset (`Protect main branch` — Active / Production-Enforced):** Configured in **Settings -> Rules -> Rulesets** to:
+  - Block direct pushes (`pull_request` required), branch deletion, and force-pushes.
+  - Require **1 approving review** (with `dismiss_stale_reviews_on_push` and `required_review_thread_resolution` enabled).
+  - Allow only **Squash** or **Rebase** PR merges into `main` (no merge commits) and require branches to be up-to-date (`strict_required_status_checks_policy`).
+  - Auto-delete remote head branches after PR merge (`delete_branch_on_merge: true`).
+  - Require all 3 CI status checks above to pass.
 - **GitHub Project Maintenance (`reForm Delivery Plan`):** Team Leads configure built-in board automations (**Project `...` -> Workflows**) so closed Issues and merged PRs move automatically to **Done**, and verify new team members have repository + project write access.
 - **Workflow / Check Renames:** If you ever rename a job in `.github/workflows/ci.yml`, Team Leads must also update the required check name inside **Settings -> Rules -> Rulesets -> Protect main branch** (otherwise PRs will wait forever on the old check name).
 

@@ -81,7 +81,11 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageReporters": ["text", "text-summary", "lcov", "json-summary", "html"],
+            "coverageExclude": ["src/main.ts", "src/environments/**"]
+          }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",

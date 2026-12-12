@@ -1,34 +1,25 @@
-# Workflow name shown inside GitHub's "Actions" tab
 name: CI
 
-# "on:" decides WHEN GitHub Actions runs this workflow.
 on:
-  # Adds a manual "Run workflow" button in GitHub -> Actions tab.
-  # Right now automatic triggers are commented out so CI does NOT run on every push/PR.
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
-  # Uncomment below when you want CI to run automatically on pushes & PRs to main:
-  # push:
-  #   branches: [main]
-  # pull_request:
-  #   branches: [main]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# "jobs:" are independent virtual machines that run in parallel.
 jobs:
-  # ---------------------------------------------------------------------------
-  # Job 1: Branch Name Check (runs on Pull Requests once pull_request is enabled)
-  # Rejects PRs whose branch does not match <prefix>/TASK-XXXXXX-<kebab-name>
-  # ---------------------------------------------------------------------------
   branch-name:
     name: Branch Name Convention
-    # "if:" skips this job when triggered manually without a Pull Request
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
       - name: Validate PR branch name
         env:
-          # github.head_ref is the source branch name of the Pull Request
           BRANCH_NAME: ${{ github.head_ref }}
         run: |
           PATTERN='^(feature|bugfix|hotfix|refactor|docs|chore|test)/TASK-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*$'
@@ -38,16 +29,10 @@ jobs:
           fi
           echo "Branch name OK: $BRANCH_NAME"
 
-  # ---------------------------------------------------------------------------
-  # Job 2: Backend (Java 21 + Spring Boot)
-  # Note: Keep this job's "name:" matching the Ruleset check name if you re-enable
-  # "Protect main branch" later.
-  # ---------------------------------------------------------------------------
   backend:
     name: Backend (Spring Boot + Modulith + Liquibase)
-    runs-on: ubuntu-latest # Fresh Ubuntu Linux VM provided by GitHub
+    runs-on: ubuntu-latest
 
-    # Temporary Docker databases started alongside this job so Spring Boot can connect
     services:
       postgres:
         image: postgres:15-alpine
@@ -57,7 +42,6 @@ jobs:
           POSTGRES_DB: reform_db
         ports:
           - 5432:5432
-        # Wait until Postgres is ready before running tests
         options: --health-cmd="pg_isready -U postgres -d reform_db" --health-interval=5s --health-timeout=5s --health-retries=10
 
       redis:
@@ -66,52 +50,94 @@ jobs:
           - 6379:6379
         options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=3s --health-retries=10
 
-    # "steps:" run top-to-bottom inside the Ubuntu VM
     steps:
-      # 1. Download your repository files into the VM ("uses:" runs a reusable action)
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Install Java 21 (Eclipse Temurin JDK)
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
 
-      # 3. Run backend unit, Modulith, Liquibase, and mock-profile tests
-      - name: Run backend tests
+      - name: Run tests & JaCoCo coverage check
         working-directory: backend
         run: ./mvnw test
 
-  # ---------------------------------------------------------------------------
-  # Job 3: Frontend (Angular 21)
-  # ---------------------------------------------------------------------------
+      - name: Publish backend coverage summary
+        if: always() && hashFiles('backend/target/site/jacoco/jacoco.csv') != ''
+        run: |
+          python3 - << 'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import csv
+          with open("backend/target/site/jacoco/jacoco.csv") as f:
+              im = ic = lm = lc = bm = bc = 0
+              for row in csv.DictReader(f):
+                  im += int(row["INSTRUCTION_MISSED"]); ic += int(row["INSTRUCTION_COVERED"])
+                  lm += int(row["LINE_MISSED"]); lc += int(row["LINE_COVERED"])
+                  bm += int(row["BRANCH_MISSED"]); bc += int(row["BRANCH_COVERED"])
+          print("### Backend JaCoCo Coverage")
+          print("| Metric | Covered | Total | % |")
+          print("| :--- | ---: | ---: | ---: |")
+          print(f"| Instructions | {ic} | {im+ic} | {ic/(im+ic):.2%} |")
+          print(f"| Lines | {lc} | {lm+lc} | {lc/(lm+lc):.2%} |")
+          print(f"| Branches | {bc} | {bm+bc} | {bc/(bm+bc):.2%} |")
+          EOF
+
+      - name: Upload JaCoCo coverage report
+        if: always() && hashFiles('backend/target/site/jacoco/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco-coverage
+          path: backend/target/site/jacoco/
+          retention-days: 14
+
   frontend:
     name: Frontend (Angular 21 Typecheck, Lint, Test, Build)
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Download your repository files into the VM
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # 2. Install Node.js 22
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      # 3. Install exact npm packages from package-lock.json ("npm ci" = clean install)
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
 
-      # 4. Run typecheck, lint, Vitest tests, and production build
-      - name: Check, test, and build frontend
+      - name: Typecheck, lint, format check, test with coverage & build
         working-directory: frontend
         run: |
           npm run typecheck
           npm run lint
-          npm test
+          npm run format:check
+          npm run test:coverage
           npm run build
+
+      - name: Publish frontend coverage summary
+        if: always() && hashFiles('frontend/coverage/reform-frontend/coverage-summary.json') != ''
+        run: |
+          python3 - << 'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          data = json.load(open("frontend/coverage/reform-frontend/coverage-summary.json"))["total"]
+          print("### Frontend Vitest Coverage")
+          print("| Metric | Covered | Total | % |")
+          print("| :--- | ---: | ---: | ---: |")
+          for key, label in [("statements", "Statements"), ("branches", "Branches"), ("functions", "Functions"), ("lines", "Lines")]:
+              m = data[key]
+              print(f"| {label} | {m['covered']} | {m['total']} | {m['pct']}% |")
+          EOF
+
+      - name: Upload Vitest coverage report
+        if: always() && hashFiles('frontend/coverage/') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-vitest-coverage
+          path: frontend/coverage/
+          retention-days: 14

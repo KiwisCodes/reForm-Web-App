@@ -573,9 +573,9 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 | **Pull Request (PR)** | A merge proposal from your `<type>/TASK-XXXXXX-<slug>` branch into `main`. Runs automated CI checks and hosts line-by-line code review before merge. |
 | **Draft PR** | An early PR opened while work is still in progress (`gh pr create --draft`) to share work-in-progress diffs or check CI early without being ready to merge. |
 | **Closing Keyword** | Writing `Closes #12` or `Fixes #12` in a PR description tells GitHub to automatically close Issue `#12` on merge and display the PR in the Issue's **`Linked pull requests`** column — so **never** add PRs as separate rows in Project #1. |
-| **Workflow & Jobs (`.github/workflows/ci.yml`)** | Automated GitHub Actions pipeline triggered on `push` to `main`, `pull_request`, or manual `workflow_dispatch`. Runs two parallel jobs (`Backend` and `Frontend`), using `concurrency` to cancel stale runs when new commits are pushed. |
-| **Check Run** | The pass/fail result reported by each CI job on a commit or PR (`Backend (Spring Boot + Modulith + Liquibase)` and `Frontend (Angular 21 Typecheck, Lint, Test, Build)`). |
-| **Branch Ruleset (`Protect main branch`)** | Server-side protection on `main`: blocks deletion and force-pushes, requires a PR, requires the branch to be up-to-date with `main`, and blocks merging unless both CI checks pass. |
+| **Workflow & Jobs (`.github/workflows/ci.yml`)** | Automated GitHub Actions pipeline triggered on `push` to `main`, `pull_request` targeting `main`, and manual `workflow_dispatch`. Runs `Branch Name Convention`, `Backend` (`./mvnw test` + JaCoCo coverage), and `Frontend` (`typecheck`, `lint`, `format:check`, `test:coverage`, `build`), using `concurrency` to cancel stale PR runs. |
+| **Check Run** | The pass/fail result reported by each CI job on a commit or PR (`Branch Name Convention`, `Backend (Spring Boot + Modulith + Liquibase)`, and `Frontend (Angular 21 Typecheck, Lint, Test, Build)`). |
+| **Branch Ruleset (`Protect main branch`)** | Active server-side protection on `main`: blocks direct pushes/deletions/force-pushes, requires a PR with **1 approving review** (stale reviews dismissed on push, threads resolved), allows only **Squash / Rebase** merges (auto-deleting merged head branches), requires the branch to be up-to-date with `main`, and blocks merging unless all 3 CI checks pass. |
 
 ### Developer Day-to-Day Workflow (End-to-End)
 
