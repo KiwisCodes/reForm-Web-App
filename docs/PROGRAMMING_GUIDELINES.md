@@ -228,33 +228,34 @@ In modern production teams, `main` is **always protected, green, and deployable*
 2. **Branch from an up-to-date `main`:**
    ```bash
    git switch main && git pull --ff-only
-   git switch -c feature/TASK-012-voice-timeout
+   git switch -c TASK-000012-voice-timeout
    ```
-3. **Keep branches short-lived (1–3 days max):** Big features sit behind feature flags or `@Profile`, merged in small vertical slices (`US-XXX` / `TASK-XXX`) rather than long-lived branches that cause merge hell.
+3. **Keep branches short-lived (1–3 days max):** Big features sit behind feature flags or `@Profile`, merged in small vertical slices (`US-XXXXXX` / `TASK-XXXXXX`) rather than long-lived branches that cause merge hell.
 4. **Update from `main` cleanly before opening a PR:** Rebase or merge `main` into your branch locally and re-run tests (`git fetch origin && git rebase origin/main`).
-5. **Squash-merge (or clean merge) into `main` & delete the branch** immediately after merge.
-6. **Hotfixes (`hotfix/...`):** Urgent production fixes branch directly from `main` (or the deployed release tag), get expedited review, deploy, and are immediately merged back to `main`.
+5. **Squash-merge (or rebase-merge) into `main` & delete the branch** immediately after merge (`delete_branch_on_merge` handles remote cleanup automatically).
+6. **Hotfixes (`hotfix/TASK-XXXXXX-...` or `TASK-XXXXXX-...`):** Urgent production fixes branch directly from `main` (or the deployed release tag), get expedited review, deploy, and are immediately merged back to `main`.
 
 ### Branch Naming Convention
-Always claim your ID from [`docs/planning/INDEX.md`](./planning/INDEX.md) (6-digit zero-padded counters starting at `000000`) and name branches `<type>/<id>-<short-kebab-name>`:
+Always claim your 6-digit ID from [`docs/planning/INDEX.md`](./planning/INDEX.md) (starting at `000000`) and name your branch directly after what you are working on:
 
-| Prefix | When to Use | Example |
-| :--- | :--- | :--- |
-| **`feature/`** | New capability or user story task | `feature/TASK-000001-add-voice-timeout` |
-| **`bugfix/`** | Non-urgent bug fix on `main` | `bugfix/TASK-000002-fix-draft-validation` |
-| **`hotfix/`** | Urgent production outage / security fix | `hotfix/TASK-000003-jwt-expiry-check` |
-| **`refactor/`** | Internal cleanup with no behavior change | `refactor/TASK-000004-split-form-ports` |
-| **`docs/`** | Documentation, ADRs, data models, diagrams | `docs/TASK-000005-form-physical-model` |
-| **`chore/`** | Dependencies, CI, scripts, tooling | `chore/TASK-000006-bump-modulith-2.1` |
-| **`test/`** | Adding missing unit/integration/E2E coverage | `test/TASK-000007-submission-edge-cases` |
+| Work Type | Branch Format | Examples | Commit Header Format |
+| :--- | :--- | :--- | :--- |
+| **Implementation Task (`TASK`)** *(default)* | `TASK-XXXXXX-<short-kebab-name>` *(optional `<prefix>/` allowed)* | `TASK-000010-add-pr-template`, `feature/TASK-000001-voice-timeout`, `bugfix/TASK-000002-draft-check` | `TASK-000010: <imperative summary>` |
+| **Editing a User Story (`US`)** *(no task yet)* | `US-XXXXXX-<short-kebab-name>` *(or `docs/US-XXXXXX-...`)* | `US-000004-user-ownership`, `docs/US-000004-refine-ac` | `US-000004: <imperative summary>` |
+| **Editing a Roadmap Item (`RM`)** *(no task yet)* | `RM-XXXXXX-<short-kebab-name>` *(or `docs/RM-XXXXXX-...`)* | `RM-000001-baseline-arch-docs`, `docs/RM-000002-auth-scope` | `RM-000001: <imperative summary>` |
+| **Editing a Sprint (`SPRINT`)** *(no task yet)* | `SPRINT-XXXXXX-<short-kebab-name>` *(or `docs/SPRINT-XXXXXX-...`)* | `SPRINT-000002-voice-mvp`, `docs/SPRINT-000001-exit-criteria` | `SPRINT-000002: <imperative summary>` |
+| **Cutting a Release (`release/`)** | `release/<x.y.z[-stage.N]>` | `release/0.0.2`, `release/0.1.0-alpha.1`, `release/1.0.0` | `release/0.1.0-alpha.1: Bump manifests for alpha` |
+
+- **Optional prefixes (if you prefer explicit categorization on `TASK`/`US`/`RM`/`SPRINT`):** `feature/`, `bugfix/`, `hotfix/`, `refactor/`, `docs/`, `chore/`, `test/`.
+- **Why support `RM` / `US` / `SPRINT` branches too?** When refining User Stories, writing an `RM` design link, or updating Sprint scope before `TASK-XXXXXX` breakdowns exist, devs shouldn't have to invent a dummy task just to pass branch checks — use the exact `RM-XXXXXX`, `US-XXXXXX`, or `SPRINT-XXXXXX` ID you are editing!
 
 > **Automatic Branch-Name Enforcement:**
-> - **Local:** Run `git config core.hooksPath .githooks` once per clone so [`.githooks/pre-push`](../.githooks/pre-push) rejects non-matching branches (e.g., `fix/...`) before `git push`.
-> - **GitHub PR Gate:** Once `pull_request` is active in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), the **`Branch Name Convention`** job validates PR branch names server-side too.
+> - **Local:** Run `git config core.hooksPath .githooks` once per clone so [`.githooks/pre-push`](../.githooks/pre-push) rejects non-matching branches (e.g., `fix/...`, `wip`) before `git push`.
+> - **GitHub PR Gate:** The **`Branch Name Convention`** job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) validates PR branch names server-side too.
 
 ### Commit Message Standard
 
-Every commit message has **two parts**: a 1-line header with the task number, and a short bulleted body listing the changes.
+Every commit message has **two parts**: a 1-line header starting with the planning/release ID (`TASK-XXXXXX:`, or `US-XXXXXX:` / `RM-XXXXXX:` / `SPRINT-XXXXXX:` / `release/x.y.z:`), and a short bulleted body listing the changes.
 
 ```text
 TASK-XXXXXX: <1-line imperative summary of what this commit does>
@@ -265,8 +266,8 @@ TASK-XXXXXX: <1-line imperative summary of what this commit does>
 ```
 
 #### Rules for a Good Commit Message
-1. **Header (`TASK-XXXXXX: <summary>` — 1 line, <= 72 chars):**
-   - Start with the exact 6-digit task number from [`docs/planning/INDEX.md`](./planning/INDEX.md) (e.g., `TASK-000001:`).
+1. **Header (`<ID>: <summary>` — 1 line, <= 72 chars):**
+   - Start with the exact 6-digit ID from [`docs/planning/INDEX.md`](./planning/INDEX.md) (`TASK-000001:`, `US-000004:`, `RM-000001:`, `SPRINT-000002:`) or `release/x.y.z:` for release cuts.
    - Use **imperative verb mood** (*"Add"*, *"Fix"*, *"Refactor"*, *"Remove"* — completes *"If applied, this commit will..."*), **not** past tense (*"Added"*) or vague nouns (*"Updates"*).
    - No trailing period.
 2. **Blank line** between the header and body (required by `git log --oneline`, GitHub, and Git tools).
@@ -324,7 +325,7 @@ TASK-000001: Enforce workspace isolation on submission queries
 ```bash
 git switch main
 git pull --ff-only
-git switch -c feature/TASK-012-voice-timeout
+git switch -c TASK-000012-voice-timeout
 ```
 
 #### H2. Staging Cleanly (Avoiding Accidental `System.out` / `.DS_Store` / Unrelated Edits)
@@ -333,7 +334,7 @@ git status
 git diff                      # Read every line you changed
 git add -p                    # Interactively approve each hunk (y/n/s)
 git diff --staged             # Final check before committing
-git commit -m "feat(ai): enforce voice idle timeout"
+git commit -m "TASK-000012: Enforce voice idle timeout"
 git push -u origin HEAD
 ```
 
@@ -364,9 +365,9 @@ git cherry-pick <commit-sha>
 ```bash
 git stash push -u -m "wip: form builder validation"
 git switch main && git pull --ff-only
-git switch -c hotfix/INC-010-null-slug
+git switch -c hotfix/TASK-000013-null-slug
 # ... fix, test, commit, push ...
-git switch feature/TASK-012-voice-timeout
+git switch TASK-000012-voice-timeout
 git stash pop
 ```
 
@@ -381,7 +382,7 @@ git stash pop
 ... incoming/current code ...
 =======
 ... your code ...
->>>>>>> feature/TASK-012
+>>>>>>> TASK-000012-voice-timeout
 ```
 **How to fix:**
 1. Open each conflicted file (`git status` lists them under `Unmerged paths`).
@@ -401,13 +402,13 @@ git stash pop
 #### B2. Accidentally Coded or Committed Directly on `main`
 - **Case A — Changes NOT committed yet:**
   ```bash
-  git switch -c feature/TASK-040-my-fix   # Carries uncommitted changes to new branch!
+  git switch -c TASK-000040-my-fix        # Carries uncommitted changes to new branch!
   ```
 - **Case B — Already committed locally on `main` (NOT pushed):**
   ```bash
-  git branch feature/TASK-040-my-fix      # Save your commits on a new branch
+  git branch TASK-000040-my-fix           # Save your commits on a new branch
   git reset --hard origin/main            # Reset local main back to match origin/main
-  git switch feature/TASK-040-my-fix      # Continue working on your branch
+  git switch TASK-000040-my-fix           # Continue working on your branch
   ```
 
 #### B3. Typo in Last Commit Message or Forgot One File
@@ -587,7 +588,7 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 2. **Branch cleanly from fresh `main`:**
    ```bash
    git switch main && git pull --ff-only
-   git switch -c feature/TASK-000004-add-voice-timeout   # or bugfix/..., chore/..., docs/...
+   git switch -c TASK-000004-add-voice-timeout   # or RM-XXXXXX-..., US-XXXXXX-..., release/x.y.z
    ```
 3. **Implement & verify locally before pushing:**
    - Backend: `./scripts/start_dev_containers.sh up && cd backend && ./mvnw test`
@@ -595,10 +596,11 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
    - Frontend: `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`
 4. **Push & open a Pull Request:**
    ```bash
-   git push -u origin feature/TASK-000004-add-voice-timeout
+   git push -u origin HEAD
    gh pr create --base main --title "TASK-000004: Add voice timeout" --body "Closes #<issue-number>"
    ```
    - `Closes #<issue>` links the PR automatically in the Task's **`Linked pull requests`** column — **do NOT add the PR itself as a separate Project row** (keeps the 4-level tree clean).
+   - GitHub pre-fills [`.github/pull_request_template.md`](../.github/pull_request_template.md) on every new PR — complete the **Pre-Review Local Checklist** (target branch `main`, line-by-line `git diff` self-review, tests + coverage, local Swagger/Bruno/DBeaver smoke test, doc/OpenAPI updates) before requesting review.
 5. **Watch CI & handle review:**
    - Run `gh pr checks --watch` (or check the bottom of the PR on GitHub).
    - If a check fails, inspect with `gh run view <run-id> --log-failed` (or click **Details** on the failed check), fix locally, and push another commit to the same branch (`concurrency` cancels the old run automatically).

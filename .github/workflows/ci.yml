@@ -22,9 +22,9 @@ jobs:
         env:
           BRANCH_NAME: ${{ github.head_ref }}
         run: |
-          PATTERN='^(feature|bugfix|hotfix|refactor|docs|chore|test)/TASK-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*$'
+          PATTERN='^(((feature|bugfix|hotfix|refactor|docs|chore|test)/)?(TASK|US|RM|SPRINT)-[0-9]{6}-[a-z0-9]+(-[a-z0-9]+)*|release/[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9]+(\.[0-9]+)*)?)$'
           if [[ ! "$BRANCH_NAME" =~ $PATTERN ]]; then
-            echo "::error::Branch '$BRANCH_NAME' must match <prefix>/TASK-XXXXXX-<short-kebab-name> (prefixes: feature, bugfix, hotfix, refactor, docs, chore, test)"
+            echo "::error::Branch '$BRANCH_NAME' must match (TASK|US|RM|SPRINT)-XXXXXX-<short-kebab-name> (with optional <prefix>/) or release/x.y.z[-stage.N]"
             exit 1
           fi
           echo "Branch name OK: $BRANCH_NAME"
