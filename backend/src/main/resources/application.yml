@@ -84,6 +84,7 @@ voice:
 # SPRINGDOC OPENAPI & SWAGGER UI CONFIGURATION
 # =========================================================================
 springdoc:
+  writer-with-default-pretty-printer: true
   swagger-ui:
     path: /swagger-ui.html
     tags-sorter: alpha

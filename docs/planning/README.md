@@ -66,6 +66,22 @@ Refinement (often run as a **Three Amigos** check between Product, Engineering, 
 
 ---
 
+## Syncing Planning Docs with GitHub Issues & Project (`reForm Delivery Plan`)
+
+Markdown files under `docs/planning/` are the **versioned specification**; GitHub Issues and Project #1 (**reForm Delivery Plan**) track **live execution state** (`Todo` / `In Progress` / `In Review` / `Done`):
+
+| Planning Level | Repo Doc (`docs/planning/`) | GitHub Issue Template (`.github/ISSUE_TEMPLATE/`) | Project Tracking |
+| :--- | :--- | :--- | :--- |
+| **Roadmap Item** | `RM-XXXXXX-<slug>/roadmap-item.md` | `01-roadmap-item.yml` | High-level initiative card in **reForm Delivery Plan** |
+| **Feature** | `FEAT-XXXXXX-<slug>/feature.md` | `02-feature.yml` | Linked as child sub-issue of its `RM` |
+| **User Story** | `US-XXXXXX-<slug>/user-story.md` | `03-user-story.yml` | Contains Description + Functional/NFR AC tables; linked under `FEAT` |
+| **Task Breakdown** | `TASK-XXXXXX-<slug>.md` | `04-task.yml` | Picked up by devs on `<type>/TASK-XXXXXX-<slug>` branch; closed by PR `Closes #<issue>` |
+
+- Always claim the 6-digit ID in [`INDEX.md`](./INDEX.md) **first**, then put the same ID in the GitHub Issue title, Git branch name, commit header, and PR title.
+- See [`PROGRAMMING_GUIDELINES.md` §8](../PROGRAMMING_GUIDELINES.md#8-github-issues-projects-ci--code-review-workflow) for step-by-step Developer and Team Lead workflows.
+
+---
+
 ## How Production Teams Keep This Lightweight
 
 1. **Nested folders = automatic hierarchy:** Put every Feature folder inside its parent Roadmap Item folder, every User Story folder inside its parent Feature folder, and every Task Breakdown file inside its parent User Story folder.

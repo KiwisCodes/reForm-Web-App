@@ -505,12 +505,80 @@ git diff --stat origin/main...HEAD
 
 ---
 
-## 8. Documentation & Code Review Workflow
+## 8. GitHub Issues, Projects, CI & Code Review Workflow
+
+Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**, **Pull Requests**, **GitHub Actions CI**, and **Branch Rulesets** together so planning, code, and verification stay connected from idea to merge.
+
+### Core Terms & Concepts
+
+| Term | What It Means in `reForm` |
+| :--- | :--- |
+| **Issue** | A tracked unit of work in the repo (**Issues** tab) with a permanent number (`#7`, `#8`), title, structured fields from `.github/ISSUE_TEMPLATE/`, labels, and assignee. |
+| **GitHub Project (`reForm Delivery Plan`)** | Project #1 linked to `KiwisCodes/reForm-Web-App`. Groups Issues and PRs onto a shared **Board / Table / Roadmap** with `Status` (`Todo`, `In Progress`, `In Review`, `Done`), `Parent issue`, and `Sub-issues progress`. |
+| **Label** | Category tag on an Issue (`roadmap-item`, `feature`, `user-story`, `task`, `bug`) used for filtering and triage. |
+| **Pull Request (PR)** | A merge proposal from your `<type>/TASK-XXXXXX-<slug>` branch into `main`. Runs automated CI checks and hosts line-by-line code review before merge. |
+| **Draft PR** | An early PR opened while work is still in progress (`gh pr create --draft`) to share work-in-progress diffs or check CI early without being ready to merge. |
+| **Closing Keyword** | Writing `Closes #12` or `Fixes #12` in a PR description tells GitHub to automatically close Issue `#12` as soon as that PR merges into `main`. |
+| **Workflow & Jobs (`.github/workflows/ci.yml`)** | Automated GitHub Actions pipeline triggered on `push` to `main`, `pull_request`, or manual `workflow_dispatch`. Runs two parallel jobs (`Backend` and `Frontend`), using `concurrency` to cancel stale runs when new commits are pushed. |
+| **Check Run** | The pass/fail result reported by each CI job on a commit or PR (`Backend (Spring Boot + Modulith + Liquibase)` and `Frontend (Angular 21 Typecheck, Lint, Test, Build)`). |
+| **Branch Ruleset (`Protect main branch`)** | Server-side protection on `main`: blocks deletion and force-pushes, requires a PR, requires the branch to be up-to-date with `main`, and blocks merging unless both CI checks pass. |
+
+### Developer Day-to-Day Workflow (End-to-End)
+
+1. **Pick or create an Issue:**
+   - Check Project #1 (**reForm Delivery Plan**) under `Todo`, or create an Issue using [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/) and add it to **reForm Delivery Plan**.
+   - Claim your 6-digit `TASK-XXXXXX` ID in [`docs/planning/INDEX.md`](./planning/INDEX.md) and move the Project card to **`In Progress`**.
+2. **Branch cleanly from fresh `main`:**
+   ```bash
+   git switch main && git pull --ff-only
+   git switch -c feature/TASK-000004-add-voice-timeout   # or bugfix/..., chore/..., docs/...
+   ```
+3. **Implement & verify locally before pushing:**
+   - Backend: `./scripts/start_dev_containers.sh up && cd backend && ./mvnw test`
+   - If you changed REST endpoints/DTOs: run `cd backend && ./mvnw verify -DskipTests` to regenerate formatted [`docs/architecture/openapi.json`](./architecture/openapi.json).
+   - Frontend: `cd frontend && npm run typecheck && npm run lint && npm test && npm run build`
+4. **Push & open a Pull Request:**
+   ```bash
+   git push -u origin feature/TASK-000004-add-voice-timeout
+   gh pr create --base main --title "TASK-000004: Add voice timeout" --body "Closes #<issue-number>"
+   ```
+   - Link the PR to **reForm Delivery Plan** (or `Closes #<issue>` links it to the tracked Issue) and move status to **`In Review`**.
+5. **Watch CI & handle review:**
+   - Run `gh pr checks --watch` (or check the bottom of the PR on GitHub).
+   - If a check fails, inspect with `gh run view <run-id> --log-failed` (or click **Details** on the failed check), fix locally, and push another commit to the same branch (`concurrency` cancels the old run automatically).
+6. **Squash-merge & clean up:**
+   - Once CI is green and reviews pass, **Squash and merge** -> delete the remote branch -> GitHub automatically closes the linked Issue -> locally run `git switch main && git pull --ff-only && git branch -d <branch>`.
+
+### Team Lead / Tech Lead Workflow
+
+1. **Roadmap -> Feature -> Story Decomposition:**
+   - Create `RM-XXXXXX` and `FEAT-XXXXXX` Issues using the templates, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link child Stories/Tasks via GitHub **Sub-issues** (`Parent issue`).
+   - Run Three Amigos refinement on every User Story so its **Description**, **Functional & Non-Functional AC tables**, and **How to Test** column are filled before moving it to **`Ready`** (see [`docs/planning/README.md`](./planning/README.md)).
+2. **Board Triage & Project Automation:**
+   - Use **reForm Delivery Plan** Board/Table views during planning/standups to monitor `Todo` / `In Progress` / `In Review` WIP limits and unblock stalled PRs.
+   - Keep built-in Project **Workflows** enabled (auto-set status to `Done` when an Issue closes or PR merges).
+3. **Code Review & Quality Gate Governance:**
+   - Review PRs against the checklist below (`ModuleArchitectureTests`, Liquibase forward-only SQL, `@Profile("mock")` parity, `@PreAuthorize`, `workspaceId` scoping, frontend strict types/a11y).
+   - Maintain **Protect main branch** in GitHub **Settings -> Rules -> Rulesets** (for teams of 2+, raise `required_approving_review_count` from `0` to `1` and enable code-owner/stale-review dismissal if desired).
+
+### Quick `gh` CLI Cheat Sheet
+
+| Goal | Command |
+| :--- | :--- |
+| Create task issue & add to Project #1 | `gh issue create --label task` -> `gh project item-add 1 --owner KiwisCodes --url <issue-url>` |
+| Open PR for current branch | `gh pr create --base main --fill` |
+| Watch PR CI checks live | `gh pr checks --watch` |
+| Inspect failed CI logs | `gh run list --limit 5` -> `gh run view <run-id> --log-failed` |
+| Squash-merge green PR & clean branch | `gh pr merge --squash --delete-branch` |
+
+---
+
+## 9. Documentation & Code Review Workflow
 
 ### Documentation & Diagrams
 - Follow [`docs/README.md`](./README.md) for planning (`RM -> FEAT -> US -> TASK`), detail analysis, architecture/ADRs, external interfaces, and logical/physical data models.
 - Create diagrams using **`/diagram-design`** ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)), save `.html` (and optional `.png`/`.svg`) in `docs/diagrams/`, and link them from the Markdown doc.
-- Never edit `docs/architecture/openapi.json` manually—run `cd backend && ./mvnw verify`.
+- Never edit `docs/architecture/openapi.json` manually—run `cd backend && ./mvnw verify -DskipTests`.
 
 ### Pre-PR Self-Review Checklist
 - [ ] Code respects Spring Modulith boundaries (`ModuleArchitectureTests` passes)
