@@ -1,6 +1,6 @@
 # [TASK-000003] Pretty-Print `openapi.json` & Document GitHub Project/CI Workflows
 
-> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../../INDEX.md)
+> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../INDEX.md)
 > **Status:** `Done`
 > **Parent User Story:** [US-000000: Reproducible Local Dev, CI Skeleton & Docs Workflow](../user-story.md)
 > **Owner:** Platform / Architecture Team

@@ -568,8 +568,8 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 | Term | What It Means in `reForm` |
 | :--- | :--- |
 | **Issue** | A tracked unit of work in the repo (**Issues** tab) with a permanent number (`#7`, `#8`), title, structured fields from `.github/ISSUE_TEMPLATE/`, labels (`sprint`, `roadmap-item`, `feature`, `user-story`, `task`), and assignee. |
-| **GitHub Project (`reForm Delivery Plan`)** | Project #1 linked to `KiwisCodes/reForm-Web-App`. Groups planning Issues into a clean **5-level hierarchy** (`Sprint -> Roadmap Item -> Feature -> User Story -> Task`) across **Table (`View 1`) / Roadmap (`View 3`) / Board (`View 4`)** with `Status` (`Todo`, `In Progress`, `Done`), `Sprint`, `Parent issue`, and `Sub-issues progress`. |
-| **Label** | Category tag on an Issue (`sprint`, `roadmap-item`, `feature`, `user-story`, `task`, `bug`) used for filtering and triage. |
+| **GitHub Project (`reForm Delivery Plan`)** | Project #1 linked to `KiwisCodes/reForm-Web-App`. Groups planning Issues into a clean **4-level hierarchy** (`Sprint -> Roadmap Item -> User Story -> Task`) across **Table (`View 1`) / Roadmap (`View 3`) / Board (`View 4`)** with `Status` (`Todo`, `In Progress`, `Done`), `Sprint`, `Parent issue`, and `Sub-issues progress`. |
+| **Label** | Category tag on an Issue (`sprint`, `roadmap-item`, `user-story`, `task`, `bug`) used for filtering and triage. |
 | **Pull Request (PR)** | A merge proposal from your `<type>/TASK-XXXXXX-<slug>` branch into `main`. Runs automated CI checks and hosts line-by-line code review before merge. |
 | **Draft PR** | An early PR opened while work is still in progress (`gh pr create --draft`) to share work-in-progress diffs or check CI early without being ready to merge. |
 | **Closing Keyword** | Writing `Closes #12` or `Fixes #12` in a PR description tells GitHub to automatically close Issue `#12` on merge and display the PR in the Issue's **`Linked pull requests`** column — so **never** add PRs as separate rows in Project #1. |
@@ -579,10 +579,10 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 
 ### Developer Day-to-Day Workflow (End-to-End)
 
-*(For the full step-by-step guide on writing `SPRINT -> RM -> FEAT -> US -> TASK` docs and managing Project #1 via **GitHub Web UI** or **`gh` CLI**, see [`docs/planning/README.md`](./planning/README.md).)*
+*(For the full step-by-step guide on writing `SPRINT -> RM -> US -> TASK` docs and managing Project #1 via **GitHub Web UI** or **`gh` CLI**, see [`docs/planning/README.md`](./planning/README.md).)*
 
 1. **Pick or create an Issue (Never Leave Orphan Tasks):**
-   - Check Project #1 (**reForm Delivery Plan**) under `Todo`, or create a `TASK-XXXXXX` Issue using [`.github/ISSUE_TEMPLATE/04-task.yml`](../.github/ISSUE_TEMPLATE/04-task.yml), link its **Parent** (`US-XXXXXX`) via Sub-issues, add it to **reForm Delivery Plan**, and set `Sprint`.
+   - Check Project #1 (**reForm Delivery Plan**) under `Todo`, or create a `TASK-XXXXXX` Issue using [`.github/ISSUE_TEMPLATE/03-task.yml`](../.github/ISSUE_TEMPLATE/03-task.yml), link its **Parent** (`US-XXXXXX`) via Sub-issues, add it to **reForm Delivery Plan**, and set `Sprint`.
    - Claim your 6-digit `TASK-XXXXXX` ID in [`docs/planning/INDEX.md`](./planning/INDEX.md) and move the Project card to **`In Progress`**.
 2. **Branch cleanly from fresh `main`:**
    ```bash
@@ -598,7 +598,7 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
    git push -u origin feature/TASK-000004-add-voice-timeout
    gh pr create --base main --title "TASK-000004: Add voice timeout" --body "Closes #<issue-number>"
    ```
-   - `Closes #<issue>` links the PR automatically in the Task's **`Linked pull requests`** column — **do NOT add the PR itself as a separate Project row** (keeps the 5-level tree clean).
+   - `Closes #<issue>` links the PR automatically in the Task's **`Linked pull requests`** column — **do NOT add the PR itself as a separate Project row** (keeps the 4-level tree clean).
 5. **Watch CI & handle review:**
    - Run `gh pr checks --watch` (or check the bottom of the PR on GitHub).
    - If a check fails, inspect with `gh run view <run-id> --log-failed` (or click **Details** on the failed check), fix locally, and push another commit to the same branch (`concurrency` cancels the old run automatically).
@@ -607,8 +607,8 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 
 ### Team Lead / Tech Lead Workflow
 
-1. **Sprint -> Roadmap -> Feature -> Story Decomposition:**
-   - Plan each Sprint (`SPRINT-XXXXXX`), create 1-aspect `RM-XXXXXX`, `FEAT-XXXXXX`, and `US-XXXXXX` docs + Issues using `.github/ISSUE_TEMPLATE/`, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link every child via GitHub **Sub-issues** (`Parent issue`) so Project #1 displays clean collapsible trees (`SPRINT -> RM -> FEAT -> US -> TASK`).
+1. **Sprint -> Roadmap -> Story Decomposition:**
+   - Plan each Sprint (`SPRINT-XXXXXX`), create 1-aspect `RM-XXXXXX` (holding Architecture/Data Model/Analysis links) and `US-XXXXXX` docs + Issues using `.github/ISSUE_TEMPLATE/`, claim IDs in [`docs/planning/INDEX.md`](./planning/INDEX.md), and link every child via GitHub **Sub-issues** (`Parent issue`) so Project #1 displays clean collapsible trees (`SPRINT -> RM -> US -> TASK`).
    - Run Three Amigos refinement on every User Story so its **Description**, **Functional & Non-Functional AC tables**, and **How to Test** column are filled before moving it to **`Todo`** / Ready (see [`docs/planning/README.md`](./planning/README.md)).
 2. **Board Triage & Project Automation:**
    - Use **reForm Delivery Plan** Table (`View 1`), Roadmap (`View 3`), and Board (`View 4`) during planning/standups to inspect `Sub-issues progress`, monitor `Todo` / `In Progress` WIP, and remove any stray standalone PR rows.
@@ -634,7 +634,7 @@ Our codebase uses GitHub **Issues**, **GitHub Project (`reForm Delivery Plan`)**
 ## 9. Documentation & Code Review Workflow
 
 ### Documentation & Diagrams
-- Follow [`docs/README.md`](./README.md) for planning (`SPRINT -> RM -> FEAT -> US -> TASK`), optional detail analysis, architecture/ADRs, external interfaces, and logical/physical data models.
+- Follow [`docs/README.md`](./README.md) for planning (`SPRINT -> RM -> US -> TASK`), optional detail analysis, architecture/ADRs, external interfaces, and logical/physical data models.
 - Keep `docs/knowledge/<your-initials>/` strictly for your own **personal study/learning notes** — never put official specs, ADRs, API contracts, or data models only in `docs/knowledge/`.
 - Create diagrams using **`/diagram-design`** ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)), save `.html` (and optional `.png`/`.svg`) in `docs/diagrams/`, and link them from the Markdown doc.
 - Never edit `docs/architecture/openapi.json` manually—run `cd backend && ./mvnw verify -DskipTests`.

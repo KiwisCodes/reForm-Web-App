@@ -1,21 +1,21 @@
 # [US-000000] <User Story Title>
 
-> **Registry:** Claim the next `US-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../../INDEX.md) (isolated counter starting at `000000`).
+> **Registry:** Claim the next `US-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../INDEX.md) (isolated counter starting at `000000`).
 > **Status:** `Draft` | `Refining` | `Ready` | `In Progress` | `In Review` | `Done`
-> **Parent Feature:** [FEAT-000000: <Feature Title>](../feature.md)
+> **Parent Roadmap Item:** [RM-000000: <Roadmap Item Title>](../roadmap-item.md)
 > **Assignee:** <Developer>
 
 ---
 
 ## 1. Links & Traceability
-- **Parent Feature:** [FEAT-XXX](../feature.md)
+- **Parent Roadmap Item:** [RM-000000](../roadmap-item.md)
 - **Child Task Breakdowns:**
   - [TASK-000000: <Task Title>](./tasks/TASK-000000-<slug>.md)
-- **Detail Analysis:** [Analysis](../../../../../analysis/<slug>.md)
-- **API / Interface Contract:** [OpenAPI](../../../../../architecture/openapi.json) | [Interface Spec](../../../../../architecture/<slug>.md)
+- **Detail Analysis:** [Analysis](../../../../analysis/<slug>.md)
+- **API / Interface Contract:** [OpenAPI](../../../../architecture/openapi.json) | [Interface Spec](../../../../architecture/<slug>.md)
 - **Diagrams (`/diagram-design`):**
-  - Interactive HTML: [User Flow](../../../../../diagrams/us-xxx-flow.html)
-  <!-- Optional if exported as image: ![User Flow](../../../../../diagrams/us-xxx-flow.png) -->
+  - Interactive HTML: [User Flow](../../../../diagrams/us-xxx-flow.html)
+  <!-- Optional if exported as image: ![User Flow](../../../../diagrams/us-xxx-flow.png) -->
 
 ---
 

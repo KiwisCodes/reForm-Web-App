@@ -2,7 +2,7 @@
 
 > **Status:** `Draft` | `In Review` | `Accepted` | `Implemented` | `Superseded`
 > **Author:** <Name>
-> **Linked Planning Items:** [FEAT-XXX](../planning/RM-XXX-<slug>/FEAT-XXX-<slug>/feature.md)
+> **Linked Planning Items:** [RM-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/roadmap-item.md) | [US-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/US-000000-<slug>/user-story.md)
 > **Linked Analysis:** [Detail Analysis](../analysis/<slug>.md)
 
 ---

@@ -11,8 +11,8 @@
 
 ## 1. Links & Traceability
 - **Parent Sprint:** [SPRINT-000001](../sprint.md)
-- **Child Features:**
-  - *(To be broken down next: `FEAT-000004` User Endpoint Authorization & Secret-Safe Logging, `FEAT-000005` Centralized CORS & Registration Error Semantics, `FEAT-000006` Auth & Workspace Security Test Suite)*
+- **Child User Stories:**
+  - *(To be broken down next: `US-000004` User Endpoint Authorization & Secret-Safe Logging, `US-000005` Centralized CORS & Registration Error Semantics, `US-000006` Auth & Workspace Security Test Suite)*
 - **Target Code Areas:**
   - `backend/src/main/java/com/reForm/backend/user/controller/UserController.java`
   - `backend/src/main/java/com/reForm/backend/user/controller/WorkspaceController.java`

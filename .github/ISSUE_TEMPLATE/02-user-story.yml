@@ -6,8 +6,8 @@ body:
   - type: input
     id: us_id
     attributes:
-      label: User Story ID & Parent Feature
-      placeholder: "US-000000 (Parent: FEAT-000000)"
+      label: User Story ID & Parent Roadmap Item
+      placeholder: "US-000000 (Parent: RM-000000)"
     validations:
       required: true
   - type: textarea

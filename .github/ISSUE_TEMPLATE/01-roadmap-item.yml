@@ -1,5 +1,5 @@
 name: Roadmap Item (RM-XXXXXX)
-description: Broadest product/engineering initiative (claim ID from docs/planning/INDEX.md)
+description: 1 focused aspect / Epic inside a Sprint (claim ID from docs/planning/INDEX.md)
 title: "RM-000000: "
 labels: ["roadmap-item"]
 body:
@@ -14,8 +14,8 @@ body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem Statement & Business Goal
-      description: Why are we investing in this initiative, and what outcome defines success?
+      label: Problem Statement, Business Goal & Architecture Impact
+      description: Why are we investing in this 1 aspect, what outcome defines success, and which analysis/architecture/data-model docs apply?
     validations:
       required: true
   - type: textarea
@@ -31,5 +31,5 @@ body:
   - type: input
     id: doc_link
     attributes:
-      label: Planning Doc Path
+      label: Planning & Design Doc Paths
       placeholder: docs/planning/SPRINT-000001-<slug>/RM-000001-<slug>/roadmap-item.md

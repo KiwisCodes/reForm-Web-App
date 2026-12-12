@@ -1,6 +1,6 @@
 # [TASK-000006] Clean Up Unplanned Modules, Add Rollbacks, & Prepare `SPRINT-000001` Plan
 
-> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../../INDEX.md)
+> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../INDEX.md)
 > **Status:** `Done`
 > **Parent User Story:** [US-000000: Reproducible Local Dev, CI Skeleton & Docs Workflow](../user-story.md)
 > **Owner:** Platform / Architecture Team
@@ -9,7 +9,7 @@
 
 ## 1. Links & Traceability
 - **Parent User Story:** [US-000000](../user-story.md)
-- **Next Sprint:** [SPRINT-000001](../../../../SPRINT-000001-codebase-hardening-and-docs/sprint.md)
+- **Next Sprint:** [SPRINT-000001](../../../SPRINT-000001-codebase-hardening-and-docs/sprint.md)
 
 ## 2. Task Breakdown Blocks
 - **`B-1` Remove Unplanned Runtime Code:** Removed `ai/` (WS/voice/agents/tools/events) and Bucket4j rate limiting (`RateLimit*`, `WebMvcConfig`, `WebClientConfig`) while preserving `auth`, `core/exception`, `RedisCacheConfig`, and dormant `FormAi*` in `form/` ([dormant-form-ai-profile.md](../../../../../architecture/dormant-form-ai-profile.md)).

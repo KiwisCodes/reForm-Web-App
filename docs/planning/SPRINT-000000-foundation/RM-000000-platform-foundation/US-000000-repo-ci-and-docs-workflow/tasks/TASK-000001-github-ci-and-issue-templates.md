@@ -1,6 +1,6 @@
 # [TASK-000001] GitHub Actions CI, Issue Templates & Refined User Story Format
 
-> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../../INDEX.md)
+> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../INDEX.md)
 > **Status:** `Done`
 > **Parent User Story:** [US-000000: Reproducible Local Dev, CI Skeleton & Docs Workflow](../user-story.md)
 > **Owner:** Platform / Architecture Team

@@ -3,7 +3,7 @@
 > **Status:** `Draft` | `In Review` | `Approved`
 > **Bounded Context / Module:** `form` | `submission` | `user` | `ai`
 > **Linked Physical Model:** [Physical Data Model](./<module>-physical.md)
-> **Linked Planning / Analysis:** [Feature](../planning/RM-XXX-<slug>/FEAT-XXX-<slug>/feature.md) | [Analysis](../analysis/<slug>.md)
+> **Linked Planning / Analysis:** [RM-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/roadmap-item.md) | [Analysis](../analysis/<slug>.md)
 
 ---
 

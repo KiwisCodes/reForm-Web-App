@@ -17,15 +17,14 @@ docs/
 ├── MAINTENANCE_GUIDE.md                       # Pre-flight setup checklist & troubleshooting
 ├── PROGRAMMING_GUIDELINES.md                  # Developer handbook (clean code, branching, testing)
 ├── planning/
-│   ├── README.md                              # Sprint -> RM -> Feature -> User Story -> Task docs & GitHub Project guide
-│   ├── INDEX.md                               # Isolated 6-digit counters (SPRINT, RM, FEAT, US, TASK from 000000)
+│   ├── README.md                              # Sprint -> RM -> User Story -> Task docs & GitHub Project guide
+│   ├── INDEX.md                               # Isolated 6-digit counters (SPRINT, RM, US, TASK from 000000)
 │   ├── _templates/
 │   │   ├── sprint.template.md
 │   │   ├── roadmap-item.template.md
-│   │   ├── feature.template.md
 │   │   ├── user-story.template.md
 │   │   └── task-breakdown.template.md
-│   └── SPRINT-000000-<slug>/                  # Nested Sprint -> RM -> Feature -> Story -> tasks/ folders
+│   └── SPRINT-000000-<slug>/                  # Nested Sprint -> RM -> Story -> tasks/ folders
 ├── analysis/
 │   └── TEMPLATE.md                            # Detail Analysis template
 ├── architecture/
@@ -51,18 +50,17 @@ Every change flows from broadest business intent down to code and verification:
 
 ```text
 Sprint (SPRINT-XXX)
-  └── Roadmap Item (RM-XXX)
-        └── Feature (FEAT-XXX)
-              ├── Detail Analysis (docs/analysis/<slug>.md)   [optional]
-              ├── Architecture / ADR / External Interface (docs/architecture/...)
-              ├── Logical & Physical Data Models (docs/data-models/...)
-              └── User Story (US-XXX)
-                    └── tasks/TASK-XXX -> Code & PRs
+  └── Roadmap Item (RM-XXX)           [1 focused aspect / Epic]
+        ├── Detail Analysis (docs/analysis/<slug>.md)   [optional]
+        ├── Architecture / ADR / External Interface (docs/architecture/...)
+        ├── Logical & Physical Data Models (docs/data-models/...)
+        └── User Story (US-XXX)
+              └── tasks/TASK-XXX -> Code & PRs
 ```
 
 - **Upward & Downward Links:** Every doc includes a **Links & Traceability** section at the top pointing to its parent, children, and sibling engineering docs.
 - **Target Release:** `sprint.md` and `roadmap-item.md` specify their `Target Release` (`0.1.0-alpha.1`, `0.2.0-beta.1`, `1.0.0`, etc. — see [`PROGRAMMING_GUIDELINES.md` §10](./PROGRAMMING_GUIDELINES.md#10-versioning--release-strategy-semver--release-stages)).
-- **ID Counters:** Always claim and increment the next isolated 6-digit ID (`SPRINT-000000`, `RM-000000`, `FEAT-000000`, `US-000000`, `TASK-000000`) in [`docs/planning/INDEX.md`](./planning/INDEX.md).
+- **ID Counters:** Always claim and increment the next isolated 6-digit ID (`SPRINT-000000`, `RM-000000`, `US-000000`, `TASK-000000`) in [`docs/planning/INDEX.md`](./planning/INDEX.md).
 - **OpenAPI Spec:** Never edit `docs/architecture/openapi.json` by hand — regenerate it with `cd backend && ./mvnw verify` (`springdoc-openapi-maven-plugin`).
 - **Database Migrations:** Schema changes go through Liquibase (`backend/src/main/resources/db/changelog/`) with Hibernate `ddl-auto: validate` — document table/column changes in `docs/data-models/`.
 
@@ -78,9 +76,8 @@ Everyone working on this repo must install and use the **`diagram-design`** skil
 | Document Type | `/diagram-design` Visual Types |
 | :--- | :--- |
 | **Sprint** (`planning/`) | `timeline`, `gantt` |
-| **Roadmap Item** (`planning/`) | `timeline`, `gantt`, `quadrant` |
-| **Feature** (`planning/`) | `story-map`, `user-journey`, `service-blueprint` |
-| **User Story** (`planning/`) | `flowchart`, `sequence` |
+| **Roadmap Item** (`planning/`) | `timeline`, `gantt`, `quadrant`, `story-map` |
+| **User Story** (`planning/`) | `flowchart`, `sequence`, `user-journey` |
 | **Task Breakdown** (`planning/`) | `tree` (**Traceable block decomposition**) |
 | **Detail Analysis** (`analysis/`) | `state`, `flowchart`, `sequence`, `swimlane` |
 | **Architecture / Design** (`architecture/`) | `architecture`, `architecture-delta`, `deployment`, `sequence` |

@@ -11,8 +11,8 @@
 
 ## 1. Links & Traceability
 - **Parent Sprint:** [SPRINT-000001](../sprint.md)
-- **Child Features:**
-  - *(To be broken down next: `FEAT-000007` Global RFC-7807 Error Handler (`core/exception`), `FEAT-000008` BuilderController Request Validation & Path Consistency, `FEAT-000009` Submission Field Validation & Controller Tests)*
+- **Child User Stories:**
+  - *(To be broken down next: `US-000007` Global RFC-7807 Error Handler (`core/exception`), `US-000008` BuilderController Request Validation & Path Consistency, `US-000009` Submission Field Validation & Controller Tests)*
 - **Target Code Areas:**
   - `backend/src/main/java/com/reForm/backend/core/exception/`
   - `backend/src/main/java/com/reForm/backend/form/controller/BuilderController.java`

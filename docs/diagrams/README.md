@@ -6,7 +6,8 @@ Store all visual diagrams generated with **`/diagram-design`** ([cathrynlavery/d
 - **Optional static images:** If you export `.png` or `.svg` previews from a diagram, save them alongside the `.html` file (`<slug>.html` + `<slug>.png`) and embed the image inside the corresponding `.md` document under `planning/`, `analysis/`, `architecture/`, or `data-models/`.
 - **Naming convention:** Prefix with the parent artifact ID or domain slug, e.g.:
   - `rm-001-timeline.html`
-  - `feat-001-story-map.html`
+  - `rm-001-story-map.html`
+  - `us-001-flow.html`
   - `task-001-decomposition.html`
   - `form-ldm.html`, `form-pdm.html`
   - `voice-ws-sequence.html`

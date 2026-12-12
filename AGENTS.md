@@ -28,7 +28,7 @@ reForm-Web-App/
 │   ├── README.md                              # Docs index, traceability, & /diagram-design matrix
 │   ├── MAINTENANCE_GUIDE.md                   # Pre-flight local setup checklist & troubleshooting
 │   ├── PROGRAMMING_GUIDELINES.md              # Human developer handbook (clean code & branching)
-│   ├── planning/                              # SPRINT-000000 -> RM-000000 -> FEAT-000000 -> US-000000 -> tasks/TASK-000000 (+ INDEX.md & _templates/)
+│   ├── planning/                              # SPRINT-000000 -> RM-000000 -> US-000000 -> tasks/TASK-000000 (+ INDEX.md & _templates/)
 │   ├── analysis/                              # Detail analysis (+ TEMPLATE.md)
 │   ├── architecture/                          # ADRs, design/interface templates, & openapi.json
 │   ├── data-models/                           # Logical (LDM) & Physical (PDM) templates
@@ -197,7 +197,7 @@ cd frontend && npm run build                  # Production build check
 
 ### Playbook F: Documentation & Diagrams (`/diagram-design`)
 - Follow the templates in `docs/planning/_templates/`, `docs/analysis/`, `docs/architecture/`, and `docs/data-models/`.
-- Claim and increment isolated 6-digit IDs (`SPRINT-000000`, `RM-000000`, `FEAT-000000`, `US-000000`, `TASK-000000`) in `docs/planning/INDEX.md`, and format commits as `TASK-XXXXXX: <1-line summary>` with a concise bulleted body.
+- Claim and increment isolated 6-digit IDs (`SPRINT-000000`, `RM-000000`, `US-000000`, `TASK-000000`) in `docs/planning/INDEX.md`, and format commits as `TASK-XXXXXX: <1-line summary>` with a concise bulleted body.
 - All diagrams must be created using the **`/diagram-design`** skill ([cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)), saved in `docs/diagrams/` as `.html` (plus optional `.png`/`.svg`), and linked from the relevant Markdown doc.
 
 ---

@@ -3,7 +3,7 @@
 > **Status:** `Draft` | `In Review` | `Active` | `Deprecated`
 > **Direction:** `Inbound (Public/Client -> reForm)` | `Outbound (reForm -> 3rd Party)` | `Bidirectional (WebSocket)`
 > **Protocol:** `REST/HTTP` | `WebSocket` | `Webhook`
-> **Linked Docs:** [Feature](../planning/RM-XXX-<slug>/FEAT-XXX-<slug>/feature.md) | [Design](./<slug>.md) | [OpenAPI](./openapi.json)
+> **Linked Docs:** [RM-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/roadmap-item.md) | [Design](./<slug>.md) | [OpenAPI](./openapi.json)
 
 ---
 

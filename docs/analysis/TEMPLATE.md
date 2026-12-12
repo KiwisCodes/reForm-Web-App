@@ -6,8 +6,7 @@
 > **Linked Planning Items:**
 > - Sprint: [SPRINT-000000](../planning/SPRINT-000000-<slug>/sprint.md)
 > - Roadmap Item: [RM-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/roadmap-item.md)
-> - Feature: [FEAT-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/FEAT-000000-<slug>/feature.md)
-> - User Stories: [US-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/FEAT-000000-<slug>/US-000000-<slug>/user-story.md)
+> - User Stories: [US-000000](../planning/SPRINT-000000-<slug>/RM-000000-<slug>/US-000000-<slug>/user-story.md)
 
 ---
 

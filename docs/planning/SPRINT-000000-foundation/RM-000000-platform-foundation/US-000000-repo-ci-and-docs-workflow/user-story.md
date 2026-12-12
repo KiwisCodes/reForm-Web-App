@@ -1,14 +1,14 @@
 # [US-000000] Reproducible Local Dev, CI Skeleton & Docs Workflow
 
-> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../INDEX.md)
+> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../INDEX.md)
 > **Status:** `Done`
-> **Parent Feature:** [FEAT-000000: Modular Monolith, DevOps & Delivery Workflow](../feature.md)
+> **Parent Roadmap Item:** [RM-000000: Platform Foundation & Engineering Baseline](../roadmap-item.md)
 > **Assignee:** Platform / Architecture Team
 
 ---
 
 ## 1. Links & Traceability
-- **Parent Feature:** [FEAT-000000](../feature.md)
+- **Parent Roadmap Item:** [RM-000000](../roadmap-item.md)
 - **Child Task Breakdowns:**
   - [TASK-000000: Modular Monolith, Mock AI, Liquibase & Docs Baseline](./tasks/TASK-000000-modular-monolith-and-docs-baseline.md)
   - [TASK-000001: GitHub Actions CI, Issue Templates & Refined User Story Format](./tasks/TASK-000001-github-ci-and-issue-templates.md)
@@ -18,7 +18,8 @@
   - [TASK-000005: Local & CI Branch-Name Enforcement & Roadmap Label Fix](./tasks/TASK-000005-branch-name-enforcement.md)
   - [TASK-000006: Clean Up Unplanned Modules, Add Rollbacks, & Prepare SPRINT-000001 Plan](./tasks/TASK-000006-cleanup-sprint-hierarchy-and-sprint1-plan.md)
   - [TASK-000007: Fix GitHub Project Hierarchy & Document Planning + GitHub Project Workflows](./tasks/TASK-000007-fix-github-project-hierarchy-and-docs.md)
-- **API Contract:** [OpenAPI](../../../../../architecture/openapi.json)
+  - [TASK-000008: Streamline Planning Hierarchy to 4 Levels (Drop Feature Layer)](./tasks/TASK-000008-streamline-planning-to-4-levels.md)
+- **API Contract:** [OpenAPI](../../../../architecture/openapi.json)
 
 ---
 

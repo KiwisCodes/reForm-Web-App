@@ -11,13 +11,15 @@
 
 ## 1. Links & Traceability
 - **Parent Sprint:** [SPRINT-000000](../sprint.md)
-- **Child Features:**
-  - [FEAT-000000: Modular Monolith, DevOps & Delivery Workflow](./FEAT-000000-devops-and-architecture-baseline/feature.md)
+- **Child User Stories:**
+  - [US-000000: Reproducible Local Dev, CI Skeleton & Docs Workflow](./US-000000-repo-ci-and-docs-workflow/user-story.md)
 - **Engineering Guides:**
   - [AGENTS.md](../../../../AGENTS.md)
   - [PROGRAMMING_GUIDELINES.md](../../../PROGRAMMING_GUIDELINES.md)
   - [MAINTENANCE_GUIDE.md](../../../MAINTENANCE_GUIDE.md)
-- **API Contract:** [OpenAPI Spec](../../../architecture/openapi.json)
+- **Architecture & Contracts:**
+  - [OpenAPI Spec](../../../architecture/openapi.json)
+  - [Dormant FormAi Profile](../../../architecture/dormant-form-ai-profile.md)
 
 ---
 

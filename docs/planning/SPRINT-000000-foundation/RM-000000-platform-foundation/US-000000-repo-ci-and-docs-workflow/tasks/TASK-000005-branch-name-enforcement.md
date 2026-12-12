@@ -1,6 +1,6 @@
 # [TASK-000005] Enforce Branch Names via `.githooks/pre-push` & CI Gate, Fix Roadmap Label
 
-> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../../INDEX.md)
+> **Registry:** Claimed from [`docs/planning/INDEX.md`](../../../../INDEX.md)
 > **Status:** `Done`
 > **Parent User Story:** [US-000000: Reproducible Local Dev, CI Skeleton & Docs Workflow](../user-story.md)
 > **Owner:** Platform / Architecture Team

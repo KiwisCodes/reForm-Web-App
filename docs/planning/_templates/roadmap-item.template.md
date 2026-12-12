@@ -11,10 +11,11 @@
 
 ## 1. Links & Traceability
 - **Parent Sprint:** [SPRINT-000000](../sprint.md)
-- **Child Features:**
-  - [FEAT-000000: <Feature Name>](./FEAT-000000-<slug>/feature.md)
+- **Child User Stories:**
+  - [US-000000: <Story Title>](./US-000000-<slug>/user-story.md)
 - **Supporting Analysis:** [Detail Analysis](../../../analysis/<slug>.md)
-- **Architecture / ADRs:** [Architecture Doc](../../../architecture/<slug>.md)
+- **Architecture / ADRs / Interfaces:** [Design Doc](../../../architecture/<slug>.md) | [OpenAPI](../../../architecture/openapi.json)
+- **Data Models:** [Logical](../../../data-models/<module>-logical.md) | [Physical](../../../data-models/<module>-physical.md)
 - **Diagrams (`/diagram-design`):**
   - Interactive HTML: [Roadmap Timeline](../../../diagrams/rm-xxx-timeline.html)
   <!-- Optional if exported as image: ![Roadmap Timeline](../../../diagrams/rm-xxx-timeline.png) -->

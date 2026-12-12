@@ -11,8 +11,8 @@
 
 ## 1. Links & Traceability
 - **Parent Sprint:** [SPRINT-000001](../sprint.md)
-- **Child Features:**
-  - *(To be broken down next: `FEAT-000001` Baseline ADRs, `FEAT-000002` Logical & Physical Data Models + ER Diagrams, `FEAT-000003` Core/Auth/Form/Submission Analysis & Sequence Diagrams)*
+- **Child User Stories:**
+  - *(To be broken down next: `US-000001` Baseline ADRs, `US-000002` Logical & Physical Data Models + ER Diagrams, `US-000003` Core/Auth/Form/Submission Analysis & Sequence Diagrams)*
 - **Templates Used:**
   - [TEMPLATE-ADR.md](../../../architecture/TEMPLATE-ADR.md)
   - [TEMPLATE-DESIGN.md](../../../architecture/TEMPLATE-DESIGN.md)

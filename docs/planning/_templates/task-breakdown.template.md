@@ -1,6 +1,6 @@
 # [TASK-000000] <Task Title>
 
-> **Registry:** Claim the next `TASK-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../../../INDEX.md) (isolated counter starting at `000000`).
+> **Registry:** Claim the next `TASK-XXXXXX` ID from [`docs/planning/INDEX.md`](../../../../INDEX.md) (isolated counter starting at `000000`).
 > **Status:** `Todo` | `In Progress` | `In Review` | `Done`
 > **Parent User Story:** [US-000000: <Story Title>](../user-story.md)
 > **Owner:** <Developer>
@@ -10,10 +10,10 @@
 
 ## 1. Links & Traceability
 - **Parent User Story:** [US-XXX](../user-story.md)
-- **Related Docs:** [Data Model](../../../../../../data-models/<slug>.md) | [Interface](../../../../../../architecture/<slug>.md)
+- **Related Docs:** [Data Model](../../../../../data-models/<slug>.md) | [Interface](../../../../../architecture/<slug>.md)
 - **Diagrams (`/diagram-design`):**
-  - Interactive HTML (Block Decomposition Tree): [Task Decomposition](../../../../../../diagrams/task-xxx-decomposition.html)
-  <!-- Optional if exported as image: ![Task Decomposition](../../../../../../diagrams/task-xxx-decomposition.png) -->
+  - Interactive HTML (Block Decomposition Tree): [Task Decomposition](../../../../../diagrams/task-xxx-decomposition.html)
+  <!-- Optional if exported as image: ![Task Decomposition](../../../../../diagrams/task-xxx-decomposition.png) -->
 - **Implementation PR:** `<PR link>`
 
 ---
